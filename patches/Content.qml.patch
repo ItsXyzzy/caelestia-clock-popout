@@ -1,0 +1,22 @@
+--- a/modules/bar/popouts/Content.qml
++++ b/modules/bar/popouts/Content.qml
+@@ -1,6 +1,7 @@
+ pragma ComponentBehavior: Bound
+ 
+ import "./kblayout"
++import "./clock"
+ import QtQuick
+ import Quickshell
+ import Quickshell.Services.SystemTray
+@@ -119,6 +120,11 @@
+         }
+ 
+         Popout {
++            name: "clock"
++            sourceComponent: ClockPopout {}
++        }
++
++        Popout {
+             name: "lockstatus"
+             sourceComponent: LockStatus {}
+         }
