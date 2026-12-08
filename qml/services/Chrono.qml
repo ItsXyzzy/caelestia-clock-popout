@@ -34,8 +34,95 @@ Singleton {
 
     property real now: Date.now()
 
+    // Pomodoro. It drives the timer above, so the ring, the bar countdown and the
+    // notifications all work unchanged; this only decides what comes next.
+    property bool pomoActive: false
+    property string pomoPhase: "focus" // focus, short or long
+    property int pomoRound: 0 // focus sessions finished in this cycle
+    property int pomoFocusMin: 25
+    property int pomoShortMin: 5
+    property int pomoLongMin: 15
+    property int pomoRounds: 4
+    property bool pomoAutoStart: true
+
+    readonly property bool pomoBreak: pomoActive && pomoPhase !== "focus"
+    readonly property bool pomoWaiting: pomoActive && !timerActive
+
+    function pomoLength(phase: string): real {
+        return (phase === "short" ? pomoShortMin : phase === "long" ? pomoLongMin : pomoFocusMin) * 60000;
+    }
+
+    function pomoLabel(phase: string): string {
+        return phase === "short" ? Tr.tr("Short break") : phase === "long" ? Tr.tr("Long break") : Tr.tr("Focus");
+    }
+
+    function setPomoLength(phase: string, min: int): void {
+        if (pomoActive)
+            return;
+        min = Math.max(1, Math.min(120, min));
+        if (phase === "short")
+            pomoShortMin = min;
+        else if (phase === "long")
+            pomoLongMin = min;
+        else
+            pomoFocusMin = min;
+        save();
+    }
+
+    function startPomodoro(): void {
+        pomoActive = true;
+        pomoPhase = "focus";
+        pomoRound = 0;
+        timerEnd = 0;
+        timerPausedLeft = 0;
+        timerFinished = false;
+        timerDuration = pomoLength("focus");
+        startTimer();
+    }
+
+    function stopPomodoro(): void {
+        pomoActive = false;
+        pomoPhase = "focus";
+        pomoRound = 0;
+        resetTimer();
+    }
+
+    // Moves to the next phase. Called when a phase runs out, or early by skip.
+    function nextPomoPhase(announce: bool): void {
+        const finished = pomoPhase;
+        if (finished === "focus") {
+            pomoRound += 1;
+            pomoPhase = pomoRound >= pomoRounds ? "long" : "short";
+        } else {
+            if (finished === "long")
+                pomoRound = 0;
+            pomoPhase = "focus";
+        }
+
+        timerEnd = 0;
+        timerPausedLeft = 0;
+        timerFinished = false;
+        timerDuration = pomoLength(pomoPhase);
+
+        if (announce) {
+            const next = formatShort(timerDuration);
+            const [title, body] = finished === "focus" ? [pomoPhase === "long" ? Tr.tr("Cycle done") : Tr.tr("Focus done"), Tr.tr("Take a %1 break").arg(next)] : [Tr.tr("Break's over"), Tr.tr("Back to focus for %1").arg(next)];
+            Quickshell.execDetached(["notify-send", "-a", "caelestia-shell", "-i", finished === "focus" ? "coffee-symbolic" : "alarm-symbolic", title, body]);
+            playSound();
+        }
+
+        if (pomoAutoStart)
+            startTimer();
+        else
+            save();
+    }
+
+    function playSound(): void {
+        Quickshell.execDetached(["sh", "-c", "f=/usr/share/sounds/freedesktop/stereo/complete.oga; [ -f \"$f\" ] || exit 0; command -v pw-play >/dev/null && exec pw-play \"$f\"; command -v paplay >/dev/null && exec paplay \"$f\""]);
+    }
+
     function setTimerDuration(ms: real): void {
-        if (timerActive)
+        if (timerActive || pomoActive)
             return;
         timerDuration = Math.max(1000, Math.min(ms, 100 * 3600 * 1000 - 1000));
         timerFinished = false;
@@ -79,13 +166,18 @@ Singleton {
     }
 
     function finishTimer(): void {
+        if (pomoActive) {
+            nextPomoPhase(true);
+            return;
+        }
+
         timerEnd = 0;
         timerPausedLeft = 0;
         timerFinished = true;
         save();
 
         Quickshell.execDetached(["notify-send", "-a", "caelestia-shell", "-u", "critical", "-i", "alarm-symbolic", Tr.tr("Time's up"), Tr.tr("Your %1 timer has finished").arg(root.formatShort(root.timerDuration))]);
-        Quickshell.execDetached(["sh", "-c", "f=/usr/share/sounds/freedesktop/stereo/complete.oga; [ -f \"$f\" ] || exit 0; command -v pw-play >/dev/null && exec pw-play \"$f\"; command -v paplay >/dev/null && exec paplay \"$f\""]);
+        playSound();
     }
 
     function swElapsed(): real {
@@ -183,7 +275,15 @@ Singleton {
             timerPausedLeft: root.timerPausedLeft,
             swStart: root.swStart,
             swAccum: root.swAccum,
-            laps: root.laps
+            laps: root.laps,
+            pomoActive: root.pomoActive,
+            pomoPhase: root.pomoPhase,
+            pomoRound: root.pomoRound,
+            pomoFocusMin: root.pomoFocusMin,
+            pomoShortMin: root.pomoShortMin,
+            pomoLongMin: root.pomoLongMin,
+            pomoRounds: root.pomoRounds,
+            pomoAutoStart: root.pomoAutoStart
         }))
     }
 
@@ -201,6 +301,14 @@ Singleton {
                 root.swStart = d.swStart ?? 0;
                 root.swAccum = d.swAccum ?? 0;
                 root.laps = d.laps ?? [];
+                root.pomoActive = d.pomoActive ?? false;
+                root.pomoPhase = d.pomoPhase ?? "focus";
+                root.pomoRound = d.pomoRound ?? 0;
+                root.pomoFocusMin = d.pomoFocusMin ?? 25;
+                root.pomoShortMin = d.pomoShortMin ?? 5;
+                root.pomoLongMin = d.pomoLongMin ?? 15;
+                root.pomoRounds = d.pomoRounds ?? 4;
+                root.pomoAutoStart = d.pomoAutoStart ?? true;
             } catch (e) {}
         }
     }

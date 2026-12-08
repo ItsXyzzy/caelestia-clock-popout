@@ -43,6 +43,83 @@ ColumnLayout {
 
     property real slide
 
+    onYearChanged: Holidays.ensureYear(year)
+    Component.onCompleted: Holidays.ensureYear(year)
+
+    // The day picked for a new countdown while the add field is open.
+    property date composeDate: new Date()
+
+    function beginAdd(d: date): void {
+        composeDate = d;
+        nameInput.text = "";
+        Countdowns.composing = true;
+        // Give the compositor a moment to hand the popout keyboard focus first.
+        focusDelay.restart();
+    }
+
+    function commitAdd(): void {
+        Countdowns.add(nameInput.text, Qt.formatDate(composeDate, "yyyy-MM-dd"));
+        cancelAdd();
+    }
+
+    function cancelAdd(): void {
+        Countdowns.composing = false;
+        nameInput.text = "";
+    }
+
+    function gridIndexOf(key: string): int {
+        for (let i = 0; i < rows * 7; i++)
+            if (Qt.formatDate(days[i], "yyyy-MM-dd") === key)
+                return i;
+        return -1;
+    }
+
+    Component.onDestruction: Countdowns.composing = false
+
+    Timer {
+        id: focusDelay
+
+        interval: 60
+        onTriggered: nameInput.forceActiveFocus()
+    }
+
+    // "Coming up": your countdowns (up to three) plus one holiday, in date order.
+    readonly property var upcomingRows: {
+        const rows = Countdowns.upcoming.slice(0, 3).map(c => ({
+                    kind: "countdown",
+                    id: c.id,
+                    name: c.name,
+                    key: c.date,
+                    created: c.created
+                }));
+        const h = footerHoliday;
+        if (h) {
+            const key = Qt.formatDate(h.date, "yyyy-MM-dd");
+            if (!rows.some(x => x.key === key))
+                rows.push({
+                    kind: "holiday",
+                    name: h.name,
+                    key: key,
+                    hovered: h.hovered
+                });
+        }
+        return rows.sort((a, b) => a.key.localeCompare(b.key));
+    }
+
+    // The holiday under the pointer if there is one, otherwise the next one coming up.
+    readonly property var footerHoliday: {
+        const hov = hovered >= 0 ? Holidays.nameFor(days[hovered]) : "";
+        if (hov)
+            return {
+                date: days[hovered],
+                name: hov,
+                hovered: true
+            };
+        void Holidays.byDate; // re-run when the cache fills
+        void todayKey;
+        return Holidays.next();
+    }
+
     // Grid index of today, or -1 when it isn't on screen.
     readonly property int todayIndex: {
         for (let i = 0; i < rows * 7; i++)
@@ -350,11 +427,22 @@ ColumnLayout {
                                     readonly property bool inMonth: day.getMonth() === root.month
                                     readonly property bool today: Qt.formatDate(day, "yyyy-MM-dd") === root.todayKey
                                     readonly property bool weekend: day.getDay() === 0 || day.getDay() === 6
+                                    readonly property string key: Qt.formatDate(day, "yyyy-MM-dd")
+                                    readonly property bool holiday: Holidays.byDate[key] !== undefined
+                                    readonly property bool counted: Countdowns.byDate[key] !== undefined
+                                    readonly property bool addable: key >= root.todayKey
 
                                     width: root.cellWidth
                                     height: root.cellSize
 
+                                    // Click a day (today or later) to start a countdown to it.
+                                    TapHandler {
+                                        enabled: cell.addable
+                                        onTapped: root.beginAdd(cell.day)
+                                    }
+
                                     HoverHandler {
+                                        cursorShape: cell.addable ? Qt.PointingHandCursor : Qt.ArrowCursor
                                         onHoveredChanged: {
                                             if (hovered)
                                                 root.hovered = cell.gridIndex;
@@ -366,9 +454,35 @@ ColumnLayout {
                                     StyledText {
                                         anchors.centerIn: parent
                                         text: cell.day.getDate()
-                                        color: cell.today ? Colours.palette.m3onPrimary : root.hovered === cell.gridIndex ? Colours.palette.m3onSecondaryContainer : cell.weekend ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                                        color: cell.today ? Colours.palette.m3onPrimary : root.hovered === cell.gridIndex ? Colours.palette.m3onSecondaryContainer : cell.weekend || cell.holiday ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
                                         opacity: cell.inMonth || cell.today ? 1 : 0.38
-                                        font: cell.today ? Tokens.font.body.builders.medium.weight(Font.Bold).build() : Tokens.font.body.medium
+                                        font: cell.today || cell.holiday ? Tokens.font.body.builders.medium.weight(Font.Bold).build() : Tokens.font.body.medium
+                                    }
+
+                                    // Markers under the number: primary for your countdowns,
+                                    // tertiary for holidays.
+                                    Row {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        anchors.bottom: parent.bottom
+                                        anchors.bottomMargin: Tokens.padding.extraSmall
+                                        spacing: 2
+                                        opacity: cell.inMonth || cell.today ? 1 : 0.38
+
+                                        StyledRect {
+                                            implicitWidth: 4
+                                            implicitHeight: 4
+                                            radius: Tokens.rounding.full
+                                            visible: cell.counted
+                                            color: cell.today ? Colours.palette.m3onPrimary : Colours.palette.m3primary
+                                        }
+
+                                        StyledRect {
+                                            implicitWidth: 4
+                                            implicitHeight: 4
+                                            radius: Tokens.rounding.full
+                                            visible: cell.holiday
+                                            color: cell.today ? Colours.palette.m3onPrimary : Colours.palette.m3tertiary
+                                        }
                                     }
                                 }
                             }
@@ -376,6 +490,275 @@ ColumnLayout {
                     }
                 }
             }
+        }
+    }
+
+
+    // Coming up: the add field when it's open, then countdowns and the next holiday.
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.extraSmall
+
+        // The add field. Springs open under the grid when you click a day.
+        Item {
+            id: composer
+
+            property real reveal: Countdowns.composing ? 1 : 0
+
+            Layout.fillWidth: true
+            implicitHeight: composerCard.implicitHeight * Math.max(0, reveal)
+            visible: reveal > 0
+            clip: true
+
+            Behavior on reveal {
+                Anim {
+                    type: Anim.DefaultSpatial
+                }
+            }
+
+            StyledRect {
+                id: composerCard
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                implicitHeight: composerRow.implicitHeight + Tokens.padding.small * 2
+                radius: Tokens.rounding.large
+                color: Colours.palette.m3primaryContainer
+                scale: 0.94 + 0.06 * Math.min(1, composer.reveal)
+
+                RowLayout {
+                    id: composerRow
+
+                    anchors.fill: parent
+                    anchors.margins: Tokens.padding.small
+                    spacing: Tokens.spacing.small
+
+                    DateBadge {
+                        dateKey: Qt.formatDate(root.composeDate, "yyyy-MM-dd")
+                        fill: Colours.palette.m3primary
+                        ink: Colours.palette.m3onPrimary
+                        showDays: false
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: nameInput.implicitHeight
+
+                        TextInput {
+                            id: nameInput
+
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: Colours.palette.m3onPrimaryContainer
+                            selectionColor: Colours.palette.m3primary
+                            selectedTextColor: Colours.palette.m3onPrimary
+                            font: Tokens.font.body.builders.medium.weight(Font.Medium).build()
+                            maximumLength: 40
+                            clip: true
+                            onAccepted: root.commitAdd()
+                            Keys.onEscapePressed: event => {
+                                root.cancelAdd();
+                                event.accepted = true;
+                            }
+                        }
+
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !nameInput.text
+                            text: qsTr("What's on %1?").arg(Qt.formatDate(root.composeDate, "ddd d MMM"))
+                            color: Qt.alpha(Colours.palette.m3onPrimaryContainer, 0.6)
+                            font: Tokens.font.body.medium
+                        }
+                    }
+
+                    IconButton {
+                        type: IconButton.Text
+                        isRound: true
+                        icon: "close"
+                        padding: Tokens.padding.extraSmall
+                        onClicked: root.cancelAdd()
+                    }
+
+                    IconButton {
+                        type: IconButton.Filled
+                        isRound: true
+                        icon: "check"
+                        padding: Tokens.padding.extraSmall
+                        disabled: !nameInput.text.trim()
+                        onClicked: root.commitAdd()
+                    }
+                }
+            }
+        }
+
+        Repeater {
+            model: root.upcomingRows
+
+            UpcomingRow {}
+        }
+
+        // Nudge for first-timers: there's no other hint that days are clickable.
+        StyledText {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: Tokens.padding.extraSmall
+            visible: Countdowns.upcoming.length === 0 && !Countdowns.composing
+            text: qsTr("Click a day to count down to it")
+            color: Colours.palette.m3outline
+            font: Tokens.font.label.medium
+        }
+    }
+
+    // One "coming up" entry: a date badge with the days left, the name and date, and
+    // for your own countdowns a thin bar showing how far along you are since adding it.
+    component UpcomingRow: StyledRect {
+        id: row
+
+        required property var modelData
+        readonly property bool mine: modelData.kind === "countdown"
+        readonly property int idx: root.gridIndexOf(modelData.key)
+
+        Layout.fillWidth: true
+        implicitHeight: rowContent.implicitHeight + Tokens.padding.small * 2
+        radius: Tokens.rounding.large
+        color: rowHover.hovered || (idx >= 0 && root.hovered === idx) ? Colours.tPalette.m3surfaceContainerHighest : mine ? Colours.tPalette.m3surfaceContainerHigh : "transparent"
+
+        // Hovering the row lights up its day in the grid, and the other way round.
+        HoverHandler {
+            id: rowHover
+
+            onHoveredChanged: {
+                if (hovered && row.idx >= 0)
+                    root.hovered = row.idx;
+                else if (!hovered && root.hovered === row.idx)
+                    root.hovered = -1;
+            }
+        }
+
+        RowLayout {
+            id: rowContent
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: Tokens.padding.small
+            spacing: Tokens.spacing.medium
+
+            DateBadge {
+                dateKey: row.modelData.key
+                fill: row.mine ? Colours.palette.m3primaryContainer : Colours.palette.m3tertiaryContainer
+                ink: row.mine ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onTertiaryContainer
+                showDays: true
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+
+                StyledText {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: row.modelData.name
+                    color: Colours.palette.m3onSurface
+                    font: Tokens.font.body.builders.medium.weight(Font.Medium).build()
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: {
+                        const d = new Date(row.modelData.key + "T00:00:00");
+                        const when = Qt.formatDate(d, "dddd d MMMM");
+                        return row.mine ? when : qsTr("%1 · Public holiday").arg(when);
+                    }
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.body.small
+                }
+
+                // Progress since it was added, as a short pill.
+                StyledRect {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Tokens.padding.extraSmall
+                    visible: row.mine
+                    implicitHeight: 3
+                    radius: Tokens.rounding.full
+                    color: Qt.alpha(Colours.palette.m3primary, 0.18)
+
+                    StyledRect {
+                        width: parent.width * (row.mine ? Countdowns.progress({
+                            date: row.modelData.key,
+                            created: row.modelData.created
+                        }) : 0)
+                        height: parent.height
+                        radius: Tokens.rounding.full
+                        color: Colours.palette.m3primary
+                    }
+                }
+            }
+
+            IconButton {
+                visible: row.mine
+                opacity: rowHover.hovered ? 1 : 0
+                type: IconButton.Text
+                isRound: true
+                icon: "close"
+                padding: Tokens.padding.extraSmall
+                onClicked: Countdowns.remove(row.modelData.id)
+
+                Behavior on opacity {
+                    Anim {
+                        type: Anim.FastEffects
+                    }
+                }
+            }
+        }
+    }
+
+    // Squircle with the days left ("17 days", "Tomorrow", a party icon on the day),
+    // or just the date when showDays is off.
+    component DateBadge: StyledRect {
+        id: badge
+
+        required property string dateKey
+        required property color fill
+        required property color ink
+        required property bool showDays
+        readonly property int daysLeft: Countdowns.daysUntil(dateKey)
+        readonly property date day: new Date(dateKey + "T00:00:00")
+
+        implicitWidth: Tokens.padding.large * 3.5
+        implicitHeight: implicitWidth
+        radius: Tokens.rounding.large
+        color: fill
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            spacing: -2
+            visible: !(badge.showDays && badge.daysLeft === 0)
+
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                text: !badge.showDays ? badge.day.getDate() : badge.daysLeft >= 1000 ? Math.round(badge.daysLeft / 365) : badge.daysLeft
+                color: badge.ink
+                font: Tokens.font.title.builders.medium.weight(Font.Bold).build()
+            }
+
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                text: !badge.showDays ? Qt.formatDate(badge.day, "MMM") : badge.daysLeft >= 1000 ? qsTr("years") : badge.daysLeft === 1 ? qsTr("day") : qsTr("days")
+                color: badge.ink
+                font: Tokens.font.label.small
+            }
+        }
+
+        MaterialIcon {
+            anchors.centerIn: parent
+            visible: badge.showDays && badge.daysLeft === 0
+            text: "celebration"
+            color: badge.ink
+            fill: 1
+            fontStyle: Tokens.font.icon.medium
         }
     }
 

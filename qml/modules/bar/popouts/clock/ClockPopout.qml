@@ -12,7 +12,7 @@ Item {
     id: root
 
     // 0 calendar, 1 timer, 2 stopwatch. Opens on whatever is running.
-    property int page: Chrono.timerActive || Chrono.timerFinished ? 1 : Chrono.swRunning ? 2 : 0
+    property int page: Chrono.timerActive || Chrono.timerFinished || Chrono.pomoActive ? 1 : Chrono.swRunning ? 2 : 0
     // Which way the last tab change went, so the indicator and pages move the right way.
     property int direction: 1
     // Read here because Tokens needs an Item (for its screen) and Translate isn't one.
@@ -185,7 +185,8 @@ Item {
                         animate: true
                         text: Time.format(Units.twelveHourClock ? "h:mm" : "HH:mm")
                         font: Tokens.font.clock.size(30).weight(Font.DemiBold).build()
-                        colour: Colours.palette.m3onSurface
+                        // Tertiary, like the bar clock it opens from.
+                        colour: Colours.palette.m3tertiary
                     }
 
                     StyledText {
@@ -193,7 +194,7 @@ Item {
                         anchors.bottomMargin: Tokens.padding.extraSmall
                         visible: Units.twelveHourClock
                         text: Time.amPmStr.toLowerCase()
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Qt.alpha(Colours.palette.m3tertiary, 0.7)
                         font: Tokens.font.label.large
                     }
                 }
@@ -228,24 +229,33 @@ Item {
             }
         }
 
+        // Icon-only tabs; the picked one opens up to show its name. The indicator chases
+        // the picked tab's final edges (not the animating ones), leading edge first.
         StyledRect {
             id: tabBar
 
             readonly property real pad: Tokens.padding.extraSmall
-            readonly property real segment: tabRow.width / root.tabs.length
+            readonly property real gap: Tokens.spacing.extraSmall
 
-            Layout.fillWidth: true
+            function edge(trailing: bool): real {
+                void tabRepeater.count;
+                let x = pad;
+                for (let i = 0; i < root.page; i++)
+                    x += (tabRepeater.itemAt(i)?.compactWidth ?? 0) + gap;
+                return trailing ? x + (tabRepeater.itemAt(root.page)?.expandedWidth ?? 0) : x;
+            }
+
+            Layout.alignment: Qt.AlignHCenter
+            implicitWidth: tabRow.implicitWidth + pad * 2
             implicitHeight: tabRow.implicitHeight + pad * 2
             radius: Tokens.rounding.full
             color: Colours.tPalette.m3surfaceContainerHigh
 
-            // The leading edge moves first and the trailing edge catches up, so the
-            // indicator stretches towards the new tab and settles into it.
             StyledRect {
                 id: indicator
 
-                property real leadingEdge: tabBar.pad + root.page * tabBar.segment
-                property real trailingEdge: tabBar.pad + (root.page + 1) * tabBar.segment
+                property real leadingEdge: tabBar.edge(false)
+                property real trailingEdge: tabBar.edge(true)
 
                 x: leadingEdge
                 y: tabBar.pad
@@ -272,9 +282,11 @@ Item {
 
                 anchors.fill: parent
                 anchors.margins: tabBar.pad
-                spacing: 0
+                spacing: tabBar.gap
 
                 Repeater {
+                    id: tabRepeater
+
                     model: root.tabs
 
                     Item {
@@ -284,15 +296,36 @@ Item {
                         required property int index
                         readonly property bool selected: root.page === index
                         // A dot on a tab you're not looking at when something is running in it.
-                        readonly property bool busy: (index === 1 && (Chrono.timerRunning || Chrono.timerFinished)) || (index === 2 && Chrono.swRunning)
+                        readonly property bool busy: (index === 1 && (Chrono.timerRunning || Chrono.timerFinished || Chrono.pomoActive)) || (index === 2 && Chrono.swRunning)
 
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        implicitHeight: tabContent.implicitHeight + Tokens.padding.medium * 2
+                        readonly property real hPad: Tokens.padding.large
+                        // Read here: Tokens needs an Item, and Translate isn't one.
+                        readonly property real nudge: Tokens.padding.medium
+                        readonly property real compactWidth: tabIcon.implicitWidth + hPad * 2
+                        readonly property real expandedWidth: compactWidth + Tokens.spacing.small + labelMetrics.advanceWidth
+                        // 0 icon only, 1 icon and name. Springy, so it can overshoot a touch.
+                        property real reveal: selected ? 1 : 0
+
+                        implicitWidth: compactWidth + (expandedWidth - compactWidth) * Math.max(0, reveal)
+                        implicitHeight: tabIcon.implicitHeight + Tokens.padding.medium * 2
+                        clip: true
+
+                        Behavior on reveal {
+                            Anim {
+                                type: Anim.DefaultSpatial
+                            }
+                        }
 
                         onSelectedChanged: {
                             if (selected)
                                 iconPop.restart();
+                        }
+
+                        TextMetrics {
+                            id: labelMetrics
+
+                            font: label.font
+                            text: tab.modelData.label
                         }
 
                         StateLayer {
@@ -301,59 +334,63 @@ Item {
                             onClicked: root.select(tab.index)
                         }
 
-                        RowLayout {
-                            id: tabContent
+                        MaterialIcon {
+                            id: tabIcon
 
-                            anchors.centerIn: parent
-                            spacing: Tokens.spacing.small
+                            x: tab.hPad
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: tab.modelData.icon
+                            fill: tab.selected ? 1 : 0
+                            color: tab.selected ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                            fontStyle: Tokens.font.icon.small
 
-                            MaterialIcon {
-                                id: tabIcon
-
-                                text: tab.modelData.icon
-                                fill: tab.selected ? 1 : 0
-                                color: tab.selected ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
-                                fontStyle: Tokens.font.icon.small
-
-                                Behavior on fill {
-                                    Anim {
-                                        type: Anim.DefaultEffects
-                                    }
-                                }
-
+                            Behavior on fill {
                                 Anim {
-                                    id: iconPop
-
-                                    target: tabIcon
-                                    property: "scale"
-                                    from: 0.6
-                                    to: 1
-                                    type: Anim.FastSpatial
-                                }
-
-                                StyledRect {
-                                    anchors.right: parent.right
-                                    anchors.top: parent.top
-                                    anchors.rightMargin: -2
-                                    implicitWidth: 6
-                                    implicitHeight: 6
-                                    radius: Tokens.rounding.full
-                                    color: Chrono.timerFinished && tab.index === 1 ? Colours.palette.m3error : Colours.palette.m3primary
-                                    scale: tab.busy && !tab.selected ? 1 : 0
-                                    opacity: scale > 0 ? 1 : 0
-
-                                    Behavior on scale {
-                                        Anim {
-                                            type: Anim.FastSpatial
-                                        }
-                                    }
+                                    type: Anim.DefaultEffects
                                 }
                             }
 
-                            StyledText {
-                                text: tab.modelData.label
-                                color: tab.selected ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
-                                font: tab.selected ? Tokens.font.label.builders.medium.weight(Font.Bold).build() : Tokens.font.label.medium
+                            Anim {
+                                id: iconPop
+
+                                target: tabIcon
+                                property: "scale"
+                                from: 0.6
+                                to: 1
+                                type: Anim.FastSpatial
+                            }
+
+                            StyledRect {
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.rightMargin: -2
+                                implicitWidth: 6
+                                implicitHeight: 6
+                                radius: Tokens.rounding.full
+                                color: Chrono.timerFinished && tab.index === 1 ? Colours.palette.m3error : Colours.palette.m3primary
+                                scale: tab.busy && !tab.selected ? 1 : 0
+                                opacity: scale > 0 ? 1 : 0
+
+                                Behavior on scale {
+                                    Anim {
+                                        type: Anim.FastSpatial
+                                    }
+                                }
+                            }
+                        }
+
+                        StyledText {
+                            id: label
+
+                            x: tabIcon.x + tabIcon.implicitWidth + Tokens.spacing.small
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: tab.modelData.label
+                            color: Colours.palette.m3onSecondaryContainer
+                            font: Tokens.font.label.builders.large.weight(Font.Bold).build()
+                            opacity: Math.max(0, Math.min(1, tab.reveal * 1.5 - 0.5))
+                            // Slides in from under the icon as the tab opens.
+                            transform: Translate {
+                                x: -tab.nudge * (1 - Math.max(0, Math.min(1, tab.reveal)))
                             }
                         }
                     }
