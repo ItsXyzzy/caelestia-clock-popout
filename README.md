@@ -29,14 +29,40 @@ A calendar, timer, stopwatch and Pomodoro popout for the bar clock in the [Caele
 - Grey when paused, red when finished. Pomodoro rounds show as a small stack of segments
 
 ## Screenshots
-![Timer running, with the bar clock counting down](screenshots/timer-running.png)
-![Focus session running, rounds on the bar](screenshots/focus-running.png)
-![Bar clock when a timer finishes](screenshots/bar-finished.png)
-![Calendar with holidays and coming up](screenshots/calendar.png)
+
+![The clock popout on the desktop](screenshots/calendar.png)
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/timer-running.png" width="280" alt="Timer running"></td>
+    <td align="center"><img src="screenshots/focus-running.png" width="280" alt="Focus session running"></td>
+    <td align="center"><img src="screenshots/bar-finished.png" width="58" alt="Bar clock when a timer finishes"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Timer running. The bar clock drains with it</sub></td>
+    <td align="center"><sub>Focus session, with rounds on the bar</sub></td>
+    <td align="center"><sub>Finished</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/countdown.png" width="300" alt="Adding a countdown"></td>
+    <td align="center"><img src="screenshots/focus.png" width="300" alt="Focus setup"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Click a day to start a countdown</sub></td>
+    <td align="center"><sub>Pomodoro lengths and auto-start</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary>More: timer and stopwatch on the full desktop</summary>
+
 ![Timer](screenshots/timer.png)
 ![Stopwatch](screenshots/stopwatch.png)
-![Focus (Pomodoro) setup](screenshots/focus.png)
-![Adding a countdown](screenshots/countdown.png)
+
+</details>
 
 ## Install
 
