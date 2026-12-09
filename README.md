@@ -77,6 +77,7 @@ It shows the country it detected for public holidays and lets you keep automatic
 ```bash
 ./install.sh --country IE      # or GB, US, DE...
 ./install.sh --country none    # no holidays
+./install.sh --refresh-days 7  # refetch cached holidays weekly (default 30)
 ```
 
 Run it again any time to change it. Then restart the shell and hover the clock. Don't use sudo. It installs into `~/.config/quickshell/caelestia`, copying the system config there first if you don't have one, so package updates won't undo it.
@@ -93,7 +94,7 @@ Your timers, countdowns and holiday cache stay in `~/.local/state/caelestia` (`c
 
 - It replaces the stock `Clock.qml` and patches three small lines into `Bar.qml`, `Content.qml` and `Wrapper.qml`. The originals are saved with a `.clock-bak` suffix. The uninstaller reverses the patches, so changes other mods made to those files are kept.
 - The `Wrapper.qml` patch lets the popout take keyboard focus while you name a countdown, the same way the Wi-Fi password field does. Keep the mouse over the popout while you type, because moving off it closes the popout.
-- Holidays come from [Nager.Date](https://date.nager.at) (free, no key). They're fetched once per year and cached. Only nationwide holidays are shown.
+- Holidays come from [Nager.Date](https://date.nager.at) (free, no key). Only nationwide holidays are shown. Last year, this year and next year are cached and fetched again every 30 days (change it with `--refresh-days`). Other years you scroll to are fetched when you view them but not saved.
 - If a timer ends while the shell is off or the laptop is asleep, the notification comes when it's back.
 - Only tested on CachyOS with Hyprland.
 

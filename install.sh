@@ -7,7 +7,7 @@
 # Installs into your user config (~/.config/quickshell/caelestia). No sudo needed,
 # and package updates won't overwrite it.
 #
-# Usage: ./install.sh [--country XX]
+# Usage: ./install.sh [--country XX] [--refresh-days N]
 #
 set -euo pipefail
 
@@ -21,14 +21,18 @@ BAK=".clock-bak"
 
 COUNTRY=""
 COUNTRY_SET=0
+REFRESH_DAYS=30
 
 usage() {
     cat <<'EOF2'
-Usage: ./install.sh [--country XX]
+Usage: ./install.sh [--country XX] [--refresh-days N]
 
-  --country   Two-letter country code for public holidays, like IE or GB.
-              Leave it out to detect it from your timezone (recommended),
-              or use --country none to turn holidays off.
+  --country       Two-letter country code for public holidays, like IE or GB.
+                  Leave it out to detect it from your timezone (recommended),
+                  or use --country none to turn holidays off.
+  --refresh-days  How many days a cached year of holidays is kept before it's
+                  fetched again (1-365, default 30). Only last year to next year
+                  are saved either way.
 
 Without options it asks, when run in a terminal. Run it again any time to change it.
 EOF2
@@ -39,6 +43,9 @@ while [ $# -gt 0 ]; do
         --country)   [ $# -ge 2 ] || { echo "--country needs a value."; exit 1; }
                      COUNTRY="$2"; COUNTRY_SET=1; shift 2 ;;
         --country=*) COUNTRY="${1#*=}"; COUNTRY_SET=1; shift ;;
+        --refresh-days)   [ $# -ge 2 ] || { echo "--refresh-days needs a value."; exit 1; }
+                          REFRESH_DAYS="$2"; shift 2 ;;
+        --refresh-days=*) REFRESH_DAYS="${1#*=}"; shift ;;
         -h|--help)   usage; exit 0 ;;
         *)           echo "Unknown option: $1"; usage; exit 1 ;;
     esac
@@ -46,6 +53,10 @@ done
 
 COUNTRY="$(printf '%s' "$COUNTRY" | tr '[:lower:]' '[:upper:]')"
 case "$COUNTRY" in ""|NONE|[A-Z][A-Z]) ;; *) echo "--country must be a two-letter code like IE, or 'none'."; exit 1 ;; esac
+if ! [[ "$REFRESH_DAYS" =~ ^[0-9]+$ ]] || [ "$REFRESH_DAYS" -lt 1 ] || [ "$REFRESH_DAYS" -gt 365 ]; then
+    echo "--refresh-days must be a whole number from 1 to 365."
+    exit 1
+fi
 
 if [ "$EUID" -eq 0 ]; then
     echo "Don't run this with sudo. It installs into your user config."
@@ -170,11 +181,13 @@ done
 echo "  ok:   services/Chrono.qml, Holidays.qml, Countdowns.qml"
 
 sed -i "s/readonly property string countryOverride: \"[A-Z]*\"/readonly property string countryOverride: \"$COUNTRY\"/" "$TARGET/services/Holidays.qml"
+sed -i "s/readonly property int refreshDays: [0-9]*/readonly property int refreshDays: $REFRESH_DAYS/" "$TARGET/services/Holidays.qml"
 case "$COUNTRY" in
     "")   echo "  ok:   holidays follow your timezone" ;;
     NONE) echo "  ok:   holidays off" ;;
     *)    echo "  ok:   holidays for $COUNTRY" ;;
 esac
+[ "$COUNTRY" = "NONE" ] || echo "  ok:   holidays refresh every $REFRESH_DAYS days"
 
 echo
 echo "Done. Restart the shell (log out and back in, or stop it and run 'caelestia shell')."

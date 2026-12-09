@@ -9,7 +9,12 @@ import qs.utils
 // Public holidays for the calendar, from date.nager.at (free, no key). The country
 // comes from the system timezone picked at install (Europe/Dublin -> IE), which is
 // more reliable than the language setting, since lots of people run en_US anywhere.
-// The locale's region is the fallback. Results are cached per year in the state dir.
+// The locale's region is the fallback.
+//
+// Cache: only last year, this year and next year are kept in the state file; other
+// years you scroll to are fetched and shown but not saved. Each saved year is
+// fetched again once it's older than refreshDays, so late changes (a one-off bank
+// holiday, a correction upstream) still show up.
 Singleton {
     id: root
 
@@ -18,9 +23,15 @@ Singleton {
     readonly property string countryOverride: ""
     readonly property bool disabled: countryOverride === "NONE"
 
+    // How old a cached year can get before it's fetched again. The installer's
+    // --refresh-days sets this.
+    readonly property int refreshDays: 30
+    readonly property real dayMs: 86400000
+
     property string country: disabled ? "" : countryOverride
-    // "yyyy-MM-dd" -> holiday name, for every cached year
+    // "yyyy-MM-dd" -> holiday name, for every year loaded this session
     property var byDate: ({})
+    // year -> { fetched: ms, days: [{ date, name }] }
     property var years: ({})
     property bool loaded
 
@@ -38,8 +49,19 @@ Singleton {
         } : null;
     }
 
+    // Last year to next year is what gets saved; anything else is session-only.
+    function keepYear(year: int): bool {
+        const now = new Date().getFullYear();
+        return year >= now - 1 && year <= now + 1;
+    }
+
+    function isFresh(year: int): bool {
+        const entry = years[year];
+        return !!entry && Date.now() - entry.fetched < refreshDays * dayMs;
+    }
+
     function ensureYear(year: int): void {
-        if (!loaded || !country || years[year] !== undefined || pending.includes(year))
+        if (!loaded || !country || isFresh(year) || pending.includes(year))
             return;
         pending.push(year);
 
@@ -48,20 +70,27 @@ Singleton {
             let list;
             try {
                 list = JSON.parse(text);
-            } catch (e) {
-                // Unsupported country or offline. Remember the miss so we don't retry every hover.
-                list = [];
-            }
-
-            const english = Qt.locale().name.startsWith("en");
-            // Nationwide ones only; regional holidays would be wrong for most of the country.
-            const days = (Array.isArray(list) ? list : []).filter(h => h.global !== false).map(h => ({
-                        date: h.date,
-                        name: english ? h.name : (h.localName || h.name)
-                    }));
+            } catch (e) {}
 
             const y = Object.assign({}, root.years);
-            y[year] = days;
+            if (!Array.isArray(list)) {
+                // Offline, or a country Nager.Date doesn't cover. Keep whatever we had and
+                // try again in a day rather than on every hover.
+                y[year] = {
+                    fetched: Date.now() - Math.max(0, root.refreshDays - 1) * root.dayMs,
+                    days: root.years[year]?.days ?? []
+                };
+            } else {
+                const english = Qt.locale().name.startsWith("en");
+                // Nationwide ones only; regional holidays would be wrong for most of the country.
+                y[year] = {
+                    fetched: Date.now(),
+                    days: list.filter(h => h.global !== false).map(h => ({
+                                date: h.date,
+                                name: english ? h.name : (h.localName || h.name)
+                            }))
+                };
+            }
             root.years = y;
             root.rebuild();
             root.save();
@@ -73,15 +102,19 @@ Singleton {
     function rebuild(): void {
         const map = {};
         for (const y in years)
-            for (const h of years[y])
+            for (const h of years[y].days)
                 map[h.date] = h.name;
         byDate = map;
     }
 
     function save(): void {
+        const kept = {};
+        for (const y in years)
+            if (keepYear(Number(y)))
+                kept[y] = years[y];
         storage.setText(JSON.stringify({
             country: country,
-            years: years
+            years: kept
         }));
     }
 
@@ -127,7 +160,17 @@ Singleton {
             try {
                 const d = JSON.parse(text());
                 root.country = root.countryOverride || d.country || "";
-                root.years = d.years ?? {};
+                // Older installs stored a bare list per year; treat those as stale.
+                const loadedYears = {};
+                for (const y in d.years ?? {}) {
+                    const v = d.years[y];
+                    if (root.keepYear(Number(y)))
+                        loadedYears[y] = Array.isArray(v) ? {
+                            fetched: 0,
+                            days: v
+                        } : v;
+                }
+                root.years = loadedYears;
                 root.rebuild();
             } catch (e) {}
             root.loaded = true;
@@ -136,6 +179,20 @@ Singleton {
         onLoadFailed: {
             root.loaded = true;
             root.start();
+        }
+    }
+
+    // A shell can stay up for weeks, so check for stale years now and then too, not
+    // just at startup. Saving also drops years that fell out of the window at New Year.
+    Timer {
+        running: root.loaded && root.country !== ""
+        repeat: true
+        interval: 6 * 3600 * 1000
+        onTriggered: {
+            const now = new Date().getFullYear();
+            root.ensureYear(now);
+            root.ensureYear(now + 1);
+            root.save();
         }
     }
 
