@@ -35,13 +35,50 @@ Item {
         {
             icon: "timer",
             label: Tr.tr("Stopwatch")
+        },
+        {
+            icon: "public",
+            label: Tr.tr("World")
         }
     ]
 
     // The Focus stats page, opened from the Timer tab. It slides over the timer page.
     property bool statsOpen: false
 
-    onPageChanged: statsOpen = false
+    // Looping animations (today marker, timer face and wave) pause while the popout
+    // opens and for a moment after every page switch, so the only thing animating
+    // during a transition is the transition itself.
+    property bool settled: false
+
+    Timer {
+        id: settleTimer
+
+        running: true
+        interval: 550
+        onTriggered: root.settled = true
+    }
+
+    function unsettle(): void {
+        settled = false;
+        settleTimer.restart();
+    }
+
+    onPageChanged: {
+        statsOpen = false;
+        unsettle();
+    }
+    onStatsOpenChanged: unsettle()
+
+    // Only the page you open on is built straight away. The others are built in the
+    // background (a bit per frame) once the open animation has settled, so opening
+    // pays for one page and switching later is still instant.
+    property bool warm: false
+
+    Timer {
+        running: true
+        interval: 400
+        onTriggered: root.warm = true
+    }
 
     function select(index: int): void {
         if (index === page)
@@ -98,14 +135,11 @@ Item {
                     target: Time
                 }
 
-                // Spin a cached wrapper, not the shape, so the shape isn't rebuilt per frame.
+                // Spin a plain wrapper, not the shape, so the shape isn't rebuilt per frame.
                 Item {
                     anchors.fill: parent
                     rotation: badge.spin
                     scale: badgeArea.pressed ? 0.9 : 1
-                    layer.enabled: true
-                    layer.smooth: true
-                    layer.samples: 4
 
                     Behavior on rotation {
                         Anim {
@@ -408,7 +442,7 @@ Item {
         Item {
             id: pages
 
-            readonly property list<Item> items: [calendar, timer, stopwatch]
+            readonly property list<Item> items: [calendar, timer, stopwatch, world]
 
             Layout.fillWidth: true
             implicitHeight: root.statsOpen ? stats.implicitHeight : items[root.page].implicitHeight
@@ -419,6 +453,7 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 cellSize: root.cellSize
+                settled: root.settled
                 opacity: root.page === 0 ? 1 : 0
                 visible: opacity > 0
                 transform: PageSlide {
@@ -432,11 +467,14 @@ Item {
                 }
             }
 
-            TimerPage {
+            Loader {
                 id: timer
 
                 anchors.left: parent.left
                 anchors.right: parent.right
+                active: root.page === 1 || root.warm
+                // Finish at once if you switch here before the background build is done.
+                asynchronous: root.page !== 1
                 opacity: root.page === 1 && !root.statsOpen ? 1 : 0
                 visible: opacity > 0
                 transform: [
@@ -454,7 +492,11 @@ Item {
                         }
                     }
                 ]
-                onStatsRequested: root.statsOpen = true
+
+                sourceComponent: TimerPage {
+                    settled: root.settled
+                    onStatsRequested: root.statsOpen = true
+                }
 
                 Behavior on opacity {
                     Anim {
@@ -463,12 +505,13 @@ Item {
                 }
             }
 
-            StatsPage {
+            Loader {
                 id: stats
 
                 anchors.left: parent.left
                 anchors.right: parent.right
-                active: root.statsOpen
+                active: root.statsOpen || root.warm
+                asynchronous: !root.statsOpen
                 opacity: root.statsOpen ? 1 : 0
                 visible: opacity > 0
                 transform: Translate {
@@ -480,7 +523,11 @@ Item {
                         }
                     }
                 }
-                onBack: root.statsOpen = false
+
+                sourceComponent: StatsPage {
+                    active: root.statsOpen
+                    onBack: root.statsOpen = false
+                }
 
                 Behavior on opacity {
                     Anim {
@@ -489,16 +536,42 @@ Item {
                 }
             }
 
-            StopwatchPage {
+            Loader {
                 id: stopwatch
 
                 anchors.left: parent.left
                 anchors.right: parent.right
+                active: root.page === 2 || root.warm
+                asynchronous: root.page !== 2
                 opacity: root.page === 2 ? 1 : 0
                 visible: opacity > 0
                 transform: PageSlide {
                     index: 2
                 }
+
+                sourceComponent: StopwatchPage {}
+
+                Behavior on opacity {
+                    Anim {
+                        type: Anim.DefaultEffects
+                    }
+                }
+            }
+
+            Loader {
+                id: world
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                active: root.page === 3 || root.warm
+                asynchronous: root.page !== 3
+                opacity: root.page === 3 ? 1 : 0
+                visible: opacity > 0
+                transform: PageSlide {
+                    index: 3
+                }
+
+                sourceComponent: WorldPage {}
 
                 Behavior on opacity {
                     Anim {

@@ -12,9 +12,12 @@ Singleton {
 
     // [{ id, name, date: "yyyy-MM-dd", created: ms }]
     property var items: []
-    // True while the add field is open. The popout wrapper reads this to ask the
-    // compositor for keyboard focus, the same way the Wi-Fi password popout does.
-    property bool composing
+    // True while the countdown add field is open.
+    property bool adding
+    // True while anything in the clock popout wants typing (adding a countdown or a
+    // world clock). The popout wrapper reads this to ask the compositor for keyboard
+    // focus, the same way the Wi-Fi password popout does.
+    readonly property bool composing: adding || WorldClocks.adding
 
     readonly property string todayKey: Time.format("yyyy-MM-dd")
     readonly property var upcoming: items.filter(c => c.date >= todayKey).sort((a, b) => a.date.localeCompare(b.date))

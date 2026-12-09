@@ -41,6 +41,13 @@ ColumnLayout {
         }
     }
 
+    // Built straight into the open state (if you open stats before the background
+    // build finished): play the entrance anyway.
+    Component.onCompleted: {
+        if (active)
+            revealAnim.restart();
+    }
+
     spacing: Tokens.spacing.medium
 
     NumberAnimation {

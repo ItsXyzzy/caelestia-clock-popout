@@ -13,6 +13,9 @@ ColumnLayout {
     id: root
 
     readonly property bool idle: !Chrono.timerActive && !Chrono.timerFinished
+    // False while the popout opens or switches pages; the wave and the turning face
+    // hold still then so they don't fight the transition for frames.
+    property bool settled: true
     readonly property list<int> presets: [1, 5, 10, 25, 60]
 
     // 0 plain timer, 1 Pomodoro. They share the one countdown, so whichever is in use
@@ -67,14 +70,41 @@ ColumnLayout {
             }
         }
 
-        // Opens the stats page. Only in Focus, where the numbers come from.
-        IconButton {
-            visible: root.focusMode
-            type: IconButton.Tonal
-            isRound: true
-            icon: "insights"
-            padding: Tokens.padding.small
-            onClicked: root.statsRequested()
+        // Opens the stats page. Only in Focus, where the numbers come from. It slides
+        // out from behind the Focus button on a spring (with a little spin), and the
+        // row widens with it so Timer and Focus glide aside to make room.
+        Item {
+            id: statsSlot
+
+            property real reveal: root.focusMode ? 1 : 0
+
+            Layout.leftMargin: -parent.spacing * (1 - Math.min(1, reveal))
+            implicitWidth: statsButton.implicitWidth * Math.max(0, reveal)
+            implicitHeight: statsButton.implicitHeight
+            visible: reveal > 0.001
+            // Behind the Focus button, so it really comes out from under it.
+            z: -1
+
+            Behavior on reveal {
+                Anim {
+                    type: Anim.DefaultSpatial
+                }
+            }
+
+            IconButton {
+                id: statsButton
+
+                x: -(1 - statsSlot.reveal) * implicitWidth
+                anchors.verticalCenter: parent.verticalCenter
+                type: IconButton.Tonal
+                isRound: true
+                icon: "insights"
+                padding: Tokens.padding.small
+                opacity: Math.max(0, Math.min(1, statsSlot.reveal * 2))
+                scale: 0.6 + 0.4 * Math.max(0, Math.min(1.1, statsSlot.reveal))
+                rotation: (1 - statsSlot.reveal) * -90
+                onClicked: root.statsRequested()
+            }
         }
     }
 
@@ -86,14 +116,18 @@ ColumnLayout {
         implicitWidth: Math.round(root.width * 0.62)
         implicitHeight: implicitWidth
 
-        // Wall clock sampled every frame while counting, so the ring drains smoothly
-        // instead of stepping with the service's 200ms tick.
+        // Wall clock for the ring, ticked just often enough for its end to move about
+        // half a pixel each time (the ring's length over the timer's duration), rather
+        // than on every frame.
         property real frameNow: Date.now()
         // Briefly true after +1 min while running, so that jump still sweeps.
         property bool jumping
 
-        FrameAnimation {
+        Timer {
             running: Chrono.timerRunning && root.visible
+            repeat: true
+            triggeredOnStart: true
+            interval: Math.max(16, Math.min(1000, Chrono.timerDuration / Math.max(1, Math.PI * dial.width * 2)))
             onTriggered: dial.frameNow = Date.now()
         }
 
@@ -150,7 +184,7 @@ ColumnLayout {
             fgColour: Chrono.timerFinished ? Colours.palette.m3error : Chrono.timerPaused ? Colours.palette.m3outline : root.accent
             bgColour: Chrono.timerFinished ? Colours.palette.m3errorContainer : Colours.palette.m3secondaryContainer
             wavy: Chrono.timerRunning
-            wavePaused: !root.visible
+            wavePaused: !root.visible || !root.settled
 
             // Sweeps back round on reset and when time is added, instead of snapping.
             // Off while counting, or it restarts every frame and lags behind.
@@ -165,23 +199,21 @@ ColumnLayout {
 
         // The face changes shape with the state: calm circle when set, a slowly
         // turning cookie while counting, a burst when it's done.
-        // Spun through a cached wrapper so the shape itself isn't rebuilt every frame.
+        // Spun through a plain wrapper so the shape itself isn't rebuilt every frame.
         Item {
             id: faceSpin
 
             anchors.centerIn: parent
             width: face.implicitSize
             height: face.implicitSize
-            layer.enabled: true
-            layer.smooth: true
-            layer.samples: 4
 
-            RotationAnimator on rotation {
+            RotationAnimation on rotation {
                 from: 0
                 to: 360
                 duration: 40000
                 loops: Animation.Infinite
                 running: Chrono.timerRunning && root.visible
+                paused: running && !root.settled
             }
 
             MaterialShape {

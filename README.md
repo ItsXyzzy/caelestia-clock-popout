@@ -1,6 +1,6 @@
 # Caelestia Clock Popout
 
-A calendar, timer, stopwatch and Pomodoro popout for the bar clock in the [Caelestia](https://github.com/caelestia-dots/shell) shell, built in Material 3 Expressive. While a timer runs, the bar clock itself turns into the countdown.
+A calendar, timer, stopwatch, Pomodoro and world clock popout for the bar clock in the [Caelestia](https://github.com/caelestia-dots/shell) shell, built in Material 3 Expressive. While a timer runs, the bar clock itself turns into the countdown.
 
 ## What's in it
 
@@ -23,6 +23,13 @@ A calendar, timer, stopwatch and Pomodoro popout for the bar clock in the [Caele
 - Turns on Do Not Disturb during focus and off for breaks (optional). It only undoes DND it turned on, and backs off if you turn it off yourself
 - A stats page: day streak, today, best streak, totals, and your last seven days as a chart
 - A short line of encouragement for each phase (shuffled, so they don't repeat soon), and a proper congratulations when you finish a full cycle. They're in `services/ChronoLines.js` if you want to write your own
+
+**World clocks**
+- A daylight ribbon across the top: one day from midnight to midnight, shading through night, dawn, day and dusk, with you and each city sitting at their current local hour
+- A card per city with its local time, how far ahead or behind it is (and whether it's already tomorrow there), and its real next sunrise or sunset
+- The badge changes with the sun: a sun by day, a dome on the horizon at dawn and dusk, a moon at night. Hover it to remove the city
+- Search every timezone on your system by city, country code or zone. Up to 5 cities
+- Works offline: zones and coordinates come from your system's tzdata, offsets from `date` (so daylight saving is always right), and sunrise/sunset from the standard solar formula
 
 **Stopwatch**
 - Centiseconds and laps, with the fastest and slowest lap highlighted
@@ -103,7 +110,7 @@ bind = SUPER SHIFT, P, global, caelestia:clockPause   # pause/resume whatever's 
 ./uninstall.sh
 ```
 
-Your timers, countdowns, focus stats and holiday cache stay in `~/.local/state/caelestia` (`chrono.json`, `countdowns.json`, `focus-stats.json`, `holidays.json`). Delete them if you want a clean slate.
+Your timers, countdowns, focus stats and holiday cache stay in `~/.local/state/caelestia` (`chrono.json`, `countdowns.json`, `focus-stats.json`, `holidays.json`, `world-clocks.json`). Delete them if you want a clean slate.
 
 ## Good to know
 

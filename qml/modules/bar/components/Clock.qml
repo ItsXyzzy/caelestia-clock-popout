@@ -19,14 +19,18 @@ StyledRect {
     readonly property bool swPaused: swMode && !Chrono.swRunning
     readonly property bool countdown: timerMode || swMode
 
-    // Wall clock sampled every rendered frame while a timer counts down, so the fill
-    // drains smoothly at the display's refresh rate instead of stepping with the
-    // service's 200ms tick. Experimental: if it costs frames, delete the
-    // FrameAnimation and the level falls back to Chrono.timerLeft.
+    // Wall clock for the draining fill. It ticks just often enough for the fill to move
+    // half a pixel at a time: a 25 min timer on a ~60px glass ticks every second at
+    // most, a 10 s timer about every 80 ms. That looks the same as updating every
+    // frame (rectangles land on whole pixels anyway) without keeping the whole shell
+    // redrawing at the display's refresh rate, which was dragging everything to 30fps.
     property real frameNow: Date.now()
 
-    FrameAnimation {
+    Timer {
         running: root.timerMode && Chrono.timerRunning
+        repeat: true
+        triggeredOnStart: true
+        interval: Math.max(16, Math.min(1000, Chrono.timerDuration / Math.max(1, glass.height * 2)))
         onTriggered: root.frameNow = Date.now()
     }
 

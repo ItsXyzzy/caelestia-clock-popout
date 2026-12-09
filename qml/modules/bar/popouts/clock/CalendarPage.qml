@@ -14,6 +14,9 @@ ColumnLayout {
     // cellSize is the row height. Columns stretch to fill the card, so the grid
     // uses the popout's width without getting any taller.
     required property real cellSize
+    // False while the popout opens or switches pages; looping animations hold still
+    // then so they don't fight the transition for frames.
+    property bool settled: true
     readonly property real gap: 2
     readonly property real cellWidth: Math.floor((card.width - card.pad * 2 - gap * 6) / 7)
     readonly property real stepX: cellWidth + gap
@@ -34,7 +37,9 @@ ColumnLayout {
     readonly property int offset: (new Date(year, month, 1).getDay() - firstDay + 7) % 7
     // Only as many weeks as the month touches, so no spare row of next month.
     readonly property int rows: Math.ceil((offset + new Date(year, month + 1, 0).getDate()) / 7)
-    readonly property list<date> days: {
+    // A plain JS array rather than list<date>: reading one element of a list<date>
+    // converts the whole list, and every cell used to do that several times.
+    readonly property var days: {
         const out = [];
         for (let i = 0; i < 42; i++)
             out.push(new Date(year, month, 1 - root.offset + i));
@@ -52,7 +57,7 @@ ColumnLayout {
     function beginAdd(d: date): void {
         composeDate = d;
         nameInput.text = "";
-        Countdowns.composing = true;
+        Countdowns.adding = true;
         // Give the compositor a moment to hand the popout keyboard focus first.
         focusDelay.restart();
     }
@@ -63,18 +68,15 @@ ColumnLayout {
     }
 
     function cancelAdd(): void {
-        Countdowns.composing = false;
+        Countdowns.adding = false;
         nameInput.text = "";
     }
 
     function gridIndexOf(key: string): int {
-        for (let i = 0; i < rows * 7; i++)
-            if (Qt.formatDate(days[i], "yyyy-MM-dd") === key)
-                return i;
-        return -1;
+        return cells.findIndex(c => c.key === key);
     }
 
-    Component.onDestruction: Countdowns.composing = false
+    Component.onDestruction: Countdowns.adding = false
 
     Timer {
         id: focusDelay
@@ -121,11 +123,40 @@ ColumnLayout {
     }
 
     // Grid index of today, or -1 when it isn't on screen.
-    readonly property int todayIndex: {
-        for (let i = 0; i < rows * 7; i++)
-            if (Qt.formatDate(days[i], "yyyy-MM-dd") === todayKey)
-                return i;
-        return -1;
+    // Everything the grid shows, worked out in one pass whenever the month, the day,
+    // holidays or countdowns change. Each cell is then just a lookup.
+    readonly property var cells: {
+        const out = [];
+        const hol = Holidays.byDate;
+        const cd = Countdowns.byDate;
+        for (let i = 0; i < rows * 7; i++) {
+            const d = days[i];
+            const key = Qt.formatDate(d, "yyyy-MM-dd");
+            const dow = d.getDay();
+            out.push({
+                day: d,
+                num: d.getDate(),
+                key: key,
+                inMonth: d.getMonth() === month,
+                today: key === todayKey,
+                weekend: dow === 0 || dow === 6,
+                holiday: hol[key] !== undefined,
+                counted: cd[key] !== undefined,
+                addable: key >= todayKey
+            });
+        }
+        return out;
+    }
+
+    readonly property int todayIndex: cells.findIndex(c => c.today)
+
+    // Grid cell under a point in the grid's coordinates, or -1.
+    function cellAt(p: point): int {
+        const col = Math.floor(p.x / stepX);
+        const row = Math.floor(p.y / stepY);
+        if (col < 0 || col > 6 || row < 0 || row >= rows)
+            return -1;
+        return row * 7 + col;
     }
     // Grid index of the day under the pointer, or -1.
     property int hovered: -1
@@ -309,6 +340,30 @@ ColumnLayout {
                 implicitWidth: root.stepX * 7 - root.gap
                 implicitHeight: root.stepY * root.rows - root.gap
 
+                // One hover and one tap handler for the whole grid, working out the cell
+                // from the pointer, instead of a pair in every cell.
+                HoverHandler {
+                    id: gridHover
+
+                    cursorShape: root.hovered >= 0 && root.cells[root.hovered]?.addable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onPointChanged: {
+                        if (hovered)
+                            root.hovered = root.cellAt(point.position);
+                    }
+                    onHoveredChanged: {
+                        if (!hovered)
+                            root.hovered = -1;
+                    }
+                }
+
+                TapHandler {
+                    onTapped: eventPoint => {
+                        const i = root.cellAt(eventPoint.position);
+                        if (i >= 0 && root.cells[i]?.addable)
+                            root.beginAdd(root.cells[i].day);
+                    }
+                }
+
                 // One hover blob that glides between days instead of each cell flashing.
                 StyledRect {
                     id: hoverBlob
@@ -355,9 +410,9 @@ ColumnLayout {
 
                 // One today marker for the whole grid rather than a hidden shape in every
                 // cell. It follows its row's slide so it stays under the number.
-                // The rotation goes on a plain wrapper Item, cached as a texture, rather
-                // than on the MaterialShape itself. Spinning the shape directly made the
-                // GUI thread rebuild it every frame and halved the frame rate.
+                // The rotation goes on a plain wrapper Item rather than the MaterialShape
+                // itself: spinning the shape directly made the GUI thread rebuild it every
+                // frame. Turning a parent is just a transform, so no layer is needed.
                 Item {
                     id: todayShape
 
@@ -370,9 +425,6 @@ ColumnLayout {
                     height: root.cellSize
                     scale: root.todayIndex >= 0 ? 1 : 0
                     visible: scale > 0
-                    layer.enabled: true
-                    layer.smooth: true
-                    layer.samples: 4
 
                     Behavior on scale {
                         Anim {
@@ -380,12 +432,15 @@ ColumnLayout {
                         }
                     }
 
-                    RotationAnimator on rotation {
+                    // GUI-thread animation (not RotationAnimator) so it shares a clock with
+                    // the page transitions, and paused rather than stopped so it never jumps.
+                    RotationAnimation on rotation {
                         from: 0
                         to: 360
                         duration: 24000
                         loops: Animation.Infinite
                         running: todayShape.visible && root.visible
+                        paused: running && !root.settled
                     }
 
                     MaterialShape {
@@ -423,37 +478,19 @@ ColumnLayout {
 
                                     required property int index
                                     readonly property int gridIndex: week.index * 7 + index
-                                    readonly property date day: root.days[gridIndex]
-                                    readonly property bool inMonth: day.getMonth() === root.month
-                                    readonly property bool today: Qt.formatDate(day, "yyyy-MM-dd") === root.todayKey
-                                    readonly property bool weekend: day.getDay() === 0 || day.getDay() === 6
-                                    readonly property string key: Qt.formatDate(day, "yyyy-MM-dd")
-                                    readonly property bool holiday: Holidays.byDate[key] !== undefined
-                                    readonly property bool counted: Countdowns.byDate[key] !== undefined
-                                    readonly property bool addable: key >= root.todayKey
+                                    readonly property var c: root.cells[gridIndex] ?? ({})
+                                    readonly property bool inMonth: c.inMonth ?? false
+                                    readonly property bool today: c.today ?? false
+                                    readonly property bool weekend: c.weekend ?? false
+                                    readonly property bool holiday: c.holiday ?? false
+                                    readonly property bool counted: c.counted ?? false
 
                                     width: root.cellWidth
                                     height: root.cellSize
 
-                                    // Click a day (today or later) to start a countdown to it.
-                                    TapHandler {
-                                        enabled: cell.addable
-                                        onTapped: root.beginAdd(cell.day)
-                                    }
-
-                                    HoverHandler {
-                                        cursorShape: cell.addable ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        onHoveredChanged: {
-                                            if (hovered)
-                                                root.hovered = cell.gridIndex;
-                                            else if (root.hovered === cell.gridIndex)
-                                                root.hovered = -1;
-                                        }
-                                    }
-
                                     StyledText {
                                         anchors.centerIn: parent
-                                        text: cell.day.getDate()
+                                        text: cell.c.num ?? ""
                                         color: cell.today ? Colours.palette.m3onPrimary : root.hovered === cell.gridIndex ? Colours.palette.m3onSecondaryContainer : cell.weekend || cell.holiday ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
                                         opacity: cell.inMonth || cell.today ? 1 : 0.38
                                         font: cell.today || cell.holiday ? Tokens.font.body.builders.medium.weight(Font.Bold).build() : Tokens.font.body.medium
@@ -503,7 +540,7 @@ ColumnLayout {
         Item {
             id: composer
 
-            property real reveal: Countdowns.composing ? 1 : 0
+            property real reveal: Countdowns.adding ? 1 : 0
 
             Layout.fillWidth: true
             implicitHeight: composerCard.implicitHeight * Math.max(0, reveal)
@@ -603,7 +640,7 @@ ColumnLayout {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Tokens.padding.extraSmall
-            visible: !Chrono.dayHintSeen && Countdowns.upcoming.length === 0 && !Countdowns.composing
+            visible: !Chrono.dayHintSeen && Countdowns.upcoming.length === 0 && !Countdowns.adding
             text: qsTr("Tip: click a day to start a countdown")
             color: Colours.palette.m3outline
             font: Tokens.font.label.medium
