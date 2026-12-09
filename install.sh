@@ -179,11 +179,11 @@ mkdir -p "$TARGET/modules/bar/popouts/clock"
 cp "$SRC"/modules/bar/popouts/clock/*.qml "$TARGET/modules/bar/popouts/clock/"
 echo "  ok:   modules/bar/popouts/clock/"
 
-for s in Chrono Holidays Countdowns; do
+for s in Chrono Holidays Countdowns FocusStats; do
     cp "$SRC/services/$s.qml" "$TARGET/services/$s.qml"
 done
 cp "$SRC/services/ChronoLines.js" "$TARGET/services/ChronoLines.js"
-echo "  ok:   services/Chrono.qml, Holidays.qml, Countdowns.qml, ChronoLines.js"
+echo "  ok:   services/Chrono.qml, Holidays.qml, Countdowns.qml, FocusStats.qml, ChronoLines.js"
 
 if [ "$MUTE" -eq 1 ]; then soundOn=false; else soundOn=true; fi
 sed -i "s/readonly property bool soundEnabled: [a-z]*/readonly property bool soundEnabled: $soundOn/" "$TARGET/services/Chrono.qml"

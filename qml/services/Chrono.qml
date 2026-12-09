@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Caelestia.I18n
+import qs.components.misc
 import qs.utils
 import "ChronoLines.js" as Lines
 
@@ -45,6 +46,12 @@ Singleton {
     property int pomoLongMin: 15
     property int pomoRounds: 4
     property bool pomoAutoStart: true
+    // Turn on Do Not Disturb during focus phases, off again for breaks.
+    property bool pomoDnd: true
+    // True while DND is on because we turned it on, so we only ever turn off our own.
+    property bool dndOwned: false
+    // Set if you switch DND off yourself mid-phase; we leave it alone until the next phase.
+    property bool dndBackedOff: false
 
     // The flavour line for the current phase (see ChronoLines.js).
     property string pomoLine: ""
@@ -113,6 +120,90 @@ Singleton {
         save();
     }
 
+    // Do Not Disturb follows focus phases. Turning it on waits a moment, so the
+    // "back to focus" notification shows before DND would hide it.
+    readonly property bool wantDnd: pomoDnd && pomoActive && pomoPhase === "focus" && timerActive && !dndBackedOff
+
+    function syncDnd(): void {
+        if (wantDnd) {
+            if (!Notifs.dnd)
+                dndOn.restart();
+        } else {
+            dndOn.stop();
+            if (dndOwned) {
+                dndOwned = false;
+                if (Notifs.dnd)
+                    Notifs.dnd = false;
+            }
+        }
+        save();
+    }
+
+    onWantDndChanged: syncDnd()
+
+    Timer {
+        id: dndOn
+
+        interval: 1500
+        onTriggered: {
+            if (root.wantDnd && !Notifs.dnd) {
+                root.dndOwned = true;
+                Notifs.dnd = true;
+                root.save();
+            }
+        }
+    }
+
+    Connections {
+        // You turned DND off yourself while we had it on: respect that for this phase.
+        function onDndChanged(): void {
+            if (!Notifs.dnd && root.dndOwned) {
+                root.dndOwned = false;
+                root.dndBackedOff = true;
+                root.save();
+            }
+        }
+
+        target: Notifs
+    }
+
+    // Pause or resume whatever's running: timer or focus first, then the stopwatch.
+    // A finished timer gets dismissed. Used by middle-click on the bar clock and the
+    // clockPause shortcut.
+    function togglePause(): void {
+        if (timerFinished)
+            resetTimer();
+        else if (timerRunning)
+            pauseTimer();
+        else if (timerPaused || pomoWaiting)
+            startTimer();
+        else if (swRunning)
+            pauseStopwatch();
+        else if (swStarted)
+            startStopwatch();
+    }
+
+    // Start a focus session, or pause/resume the current one. Leaves a plain timer alone.
+    function toggleFocus(): void {
+        if (pomoActive)
+            timerRunning ? pauseTimer() : startTimer();
+        else if (!timerActive && !timerFinished)
+            startPomodoro();
+    }
+
+    // Bind in Hyprland, e.g.  bind = SUPER, P, global, caelestia:focusToggle
+    CustomShortcut {
+        name: "focusToggle"
+        description: "Start a focus session, or pause/resume the current one"
+        onPressed: root.toggleFocus()
+    }
+
+    CustomShortcut {
+        name: "clockPause"
+        description: "Pause or resume the running timer, focus session or stopwatch"
+        onPressed: root.togglePause()
+    }
+
     function startPomodoro(): void {
         pomoActive = true;
         pomoPhase = "focus";
@@ -135,6 +226,9 @@ Singleton {
     // Moves to the next phase. Called when a phase runs out, or early by skip.
     function nextPomoPhase(announce: bool): void {
         const finished = pomoPhase;
+        // Only focus phases that ran out on their own count towards stats.
+        if (announce && finished === "focus")
+            FocusStats.recordFocus(timerDuration / 60000);
         if (finished === "focus") {
             pomoRound += 1;
             pomoPhase = pomoRound >= pomoRounds ? "long" : "short";
@@ -152,6 +246,11 @@ Singleton {
         // Finishing the last focus round of a cycle gets a congratulations instead.
         const kind = finished === "focus" && pomoPhase === "long" ? "cycle" : pomoPhase;
         pomoLine = nextLine(kind);
+        if (announce && kind === "cycle")
+            FocusStats.recordCycle();
+        dndBackedOff = false;
+        // Off before the "focus done" notification goes out, so it isn't swallowed.
+        syncDnd();
 
         if (announce) {
             const next = formatShort(timerDuration);
@@ -301,7 +400,13 @@ Singleton {
         return h > 0 ? `${h}:${pad(m)}:${pad(s)}.${pad(cs)}` : `${pad(m)}:${pad(s)}.${pad(cs)}`;
     }
 
+    // Nothing is written until the saved state has been read, so startup bindings
+    // can't overwrite it with defaults.
+    property bool ready: false
+
     function save(): void {
+        if (!ready)
+            return;
         saveTimer.restart();
     }
 
@@ -338,7 +443,9 @@ Singleton {
             pomoAutoStart: root.pomoAutoStart,
             pomoLine: root.pomoLine,
             scrollHintSeen: root.scrollHintSeen,
-            dayHintSeen: root.dayHintSeen
+            dayHintSeen: root.dayHintSeen,
+            pomoDnd: root.pomoDnd,
+            dndOwned: root.dndOwned
         }))
     }
 
@@ -367,7 +474,14 @@ Singleton {
                 root.pomoLine = d.pomoLine ?? "";
                 root.scrollHintSeen = d.scrollHintSeen ?? false;
                 root.dayHintSeen = d.dayHintSeen ?? false;
+                root.pomoDnd = d.pomoDnd ?? true;
+                root.dndOwned = d.dndOwned ?? false;
             } catch (e) {}
+            root.ready = true;
+            root.syncDnd();
+        }
+        onLoadFailed: {
+            root.ready = true;
         }
     }
 }

@@ -20,6 +20,8 @@ A calendar, timer, stopwatch and Pomodoro popout for the bar clock in the [Caele
 - Focus, short break and long break, with a long break every 4 rounds. Scroll the chips to set the lengths
 - Breaks switch to your tertiary colour, so you can tell the phase at a glance
 - Optional auto-start for the next phase, plus skip and stop
+- Turns on Do Not Disturb during focus and off for breaks (optional). It only undoes DND it turned on, and backs off if you turn it off yourself
+- A stats page: day streak, today, best streak, totals, and your last seven days as a chart
 - A short line of encouragement for each phase (shuffled, so they don't repeat soon), and a proper congratulations when you finish a full cycle. They're in `services/ChronoLines.js` if you want to write your own
 
 **Stopwatch**
@@ -28,6 +30,8 @@ A calendar, timer, stopwatch and Pomodoro popout for the bar clock in the [Caele
 **On the bar**
 - While a timer or focus session runs, the clock becomes a pill that drains from the top with the time left in it. The real time sits in a cutout at the bottom
 - Grey when paused, red when finished. Pomodoro rounds show as a small stack of segments
+- The stopwatch shows there too, in your secondary colour: the fill ticks up a notch every second and pours back down with a bounce each minute, and laps make it flash
+- Middle-click the clock to pause or resume whatever's running, or to dismiss a finished timer
 
 ## Screenshots
 
@@ -84,13 +88,22 @@ It shows the country it detected for public holidays and lets you keep automatic
 
 Run it again any time to change it. Then restart the shell and hover the clock. Don't use sudo. It installs into `~/.config/quickshell/caelestia`, copying the system config there first if you don't have one, so package updates won't undo it.
 
+## Shortcuts
+
+Two global shortcuts you can bind in your Hyprland config:
+
+```
+bind = SUPER, P, global, caelestia:focusToggle   # start a focus session, or pause/resume it
+bind = SUPER SHIFT, P, global, caelestia:clockPause   # pause/resume whatever's running
+```
+
 ## Uninstall
 
 ```bash
 ./uninstall.sh
 ```
 
-Your timers, countdowns and holiday cache stay in `~/.local/state/caelestia` (`chrono.json`, `countdowns.json`, `holidays.json`). Delete them if you want a clean slate.
+Your timers, countdowns, focus stats and holiday cache stay in `~/.local/state/caelestia` (`chrono.json`, `countdowns.json`, `focus-stats.json`, `holidays.json`). Delete them if you want a clean slate.
 
 ## Good to know
 

@@ -26,6 +26,9 @@ ColumnLayout {
     readonly property color accentContainer: Chrono.pomoBreak ? Colours.palette.m3tertiaryContainer : Colours.palette.m3primaryContainer
     readonly property color textOnAccent: Chrono.pomoBreak ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3onPrimaryContainer
 
+    // The stats page lives in the popout, which listens for this.
+    signal statsRequested
+
     Component.onCompleted: mode = mode
 
     spacing: Tokens.spacing.large
@@ -62,6 +65,16 @@ ColumnLayout {
                 disabled: index === 0 ? Chrono.pomoActive : root.plainBusy
                 onClicked: root.mode = index
             }
+        }
+
+        // Opens the stats page. Only in Focus, where the numbers come from.
+        IconButton {
+            visible: root.focusMode
+            type: IconButton.Tonal
+            isRound: true
+            icon: "insights"
+            padding: Tokens.padding.small
+            onClicked: root.statsRequested()
         }
     }
 
@@ -383,6 +396,26 @@ ColumnLayout {
         text: Chrono.pomoLine
         color: Chrono.pomoBreak ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
         font: Tokens.font.body.medium
+    }
+
+    RowLayout {
+        Layout.alignment: Qt.AlignHCenter
+        visible: root.focusMode && !Chrono.pomoActive
+        spacing: Tokens.spacing.small
+
+        StyledText {
+            text: Tr.tr("Do Not Disturb while focusing")
+            color: Colours.palette.m3onSurfaceVariant
+            font: Tokens.font.body.small
+        }
+
+        StyledSwitch {
+            checked: Chrono.pomoDnd
+            onClicked: {
+                Chrono.pomoDnd = checked;
+                Chrono.save();
+            }
+        }
     }
 
     RowLayout {

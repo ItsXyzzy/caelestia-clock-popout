@@ -68,6 +68,7 @@ remove_service() {
 remove_service Chrono "Timer and stopwatch state for the clock popout"
 remove_service Holidays "Public holidays for the calendar"
 remove_service Countdowns "Countdowns to dates you pick on the calendar"
+remove_service FocusStats "Focus (Pomodoro) history for the stats page"
 if [ -f "$TARGET/services/ChronoLines.js" ] && grep -q "Flavour text for Focus" "$TARGET/services/ChronoLines.js"; then
     rm -f "$TARGET/services/ChronoLines.js"
     echo "  ok:   removed services/ChronoLines.js"
@@ -85,4 +86,4 @@ fi
 echo
 echo "Done. Restart the shell."
 echo "Your saved timers, countdowns and holiday cache are still in ~/.local/state/caelestia"
-echo "(chrono.json, countdowns.json, holidays.json). Delete them too if you want a clean slate."
+echo "(chrono.json, countdowns.json, holidays.json, focus-stats.json). Delete them too if you want a clean slate."

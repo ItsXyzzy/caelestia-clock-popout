@@ -38,6 +38,11 @@ Item {
         }
     ]
 
+    // The Focus stats page, opened from the Timer tab. It slides over the timer page.
+    property bool statsOpen: false
+
+    onPageChanged: statsOpen = false
+
     function select(index: int): void {
         if (index === page)
             return;
@@ -406,7 +411,7 @@ Item {
             readonly property list<Item> items: [calendar, timer, stopwatch]
 
             Layout.fillWidth: true
-            implicitHeight: items[root.page].implicitHeight
+            implicitHeight: root.statsOpen ? stats.implicitHeight : items[root.page].implicitHeight
 
             CalendarPage {
                 id: calendar
@@ -432,11 +437,50 @@ Item {
 
                 anchors.left: parent.left
                 anchors.right: parent.right
-                opacity: root.page === 1 ? 1 : 0
+                opacity: root.page === 1 && !root.statsOpen ? 1 : 0
                 visible: opacity > 0
-                transform: PageSlide {
-                    index: 1
+                transform: [
+                    PageSlide {
+                        index: 1
+                    },
+                    // Steps aside to the left while the stats page is open.
+                    Translate {
+                        x: root.statsOpen ? -root.slideDistance : 0
+
+                        Behavior on x {
+                            Anim {
+                                type: Anim.DefaultSpatial
+                            }
+                        }
+                    }
+                ]
+                onStatsRequested: root.statsOpen = true
+
+                Behavior on opacity {
+                    Anim {
+                        type: Anim.DefaultEffects
+                    }
                 }
+            }
+
+            StatsPage {
+                id: stats
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                active: root.statsOpen
+                opacity: root.statsOpen ? 1 : 0
+                visible: opacity > 0
+                transform: Translate {
+                    x: root.statsOpen ? 0 : root.slideDistance
+
+                    Behavior on x {
+                        Anim {
+                            type: Anim.DefaultSpatial
+                        }
+                    }
+                }
+                onBack: root.statsOpen = false
 
                 Behavior on opacity {
                     Anim {

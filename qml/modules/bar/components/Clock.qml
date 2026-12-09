@@ -13,7 +13,82 @@ StyledRect {
 
     // While a timer is going the clock becomes one pill: the countdown in a draining
     // compartment on top, and the real time below it on the track.
-    readonly property bool countdown: Chrono.timerActive || Chrono.timerFinished
+    // The timer (and Focus) wins over the stopwatch if both are going.
+    readonly property bool timerMode: Chrono.timerActive || Chrono.timerFinished
+    readonly property bool swMode: !timerMode && Chrono.swStarted
+    readonly property bool swPaused: swMode && !Chrono.swRunning
+    readonly property bool countdown: timerMode || swMode
+
+    // Wall clock sampled every rendered frame while a timer counts down, so the fill
+    // drains smoothly at the display's refresh rate instead of stepping with the
+    // service's 200ms tick. Experimental: if it costs frames, delete the
+    // FrameAnimation and the level falls back to Chrono.timerLeft.
+    property real frameNow: Date.now()
+
+    FrameAnimation {
+        running: root.timerMode && Chrono.timerRunning
+        onTriggered: root.frameNow = Date.now()
+    }
+
+    // Stopwatch seconds for the bar. The poll is cheap; the value (and so the bar)
+    // only changes once a second, so nothing redraws in between.
+    property int swSec: Math.floor(Chrono.swElapsed() / 1000)
+
+    function refreshSw(): void {
+        swSec = Math.floor(Chrono.swElapsed() / 1000);
+    }
+
+    Timer {
+        running: root.swMode && Chrono.swRunning
+        repeat: true
+        interval: 250
+        triggeredOnStart: true
+        onTriggered: root.refreshSw()
+    }
+
+    Connections {
+        function onSwStartChanged(): void {
+            root.refreshSw();
+        }
+
+        function onSwAccumChanged(): void {
+            root.refreshSw();
+        }
+
+        // A lap flashes the empty part of the pill and gives it a little bump.
+        function onLapsChanged(): void {
+            if (root.swMode && Chrono.laps.length > 0) {
+                lapFlash.restart();
+                bump.restart();
+            }
+        }
+
+        target: Chrono
+    }
+
+    // Middle-click pauses or resumes whatever's running, or dismisses a finished timer.
+    TapHandler {
+        acceptedButtons: Qt.MiddleButton
+        onTapped: Chrono.togglePause()
+    }
+
+    // A quick spring on laps and on every full stopwatch minute.
+    SequentialAnimation {
+        id: bump
+
+        Anim {
+            target: root
+            property: "scale"
+            to: 1.08
+            type: Anim.FastSpatial
+        }
+        Anim {
+            target: root
+            property: "scale"
+            to: 1
+            type: Anim.DefaultSpatial
+        }
+    }
 
     // 0 is the stock clock, 1 the countdown layout. Geometry rides a spatial spring
     // (so it can overshoot past 1 for the bounce), colour and opacity an effects one.
@@ -70,33 +145,52 @@ StyledRect {
         id: glass
 
         // How full the compartment is, 1 at the start of the timer down to 0.
+        // For the stopwatch it's the other way round: it fills up over each minute.
         readonly property real level: {
+            if (root.swMode)
+                return (root.swSec % 60) / 60;
             if (!root.countdown || Chrono.timerFinished)
                 return 1;
             if (Chrono.timerDuration <= 0)
                 return 0;
-            return Math.max(0, Math.min(1, Chrono.timerLeft / Chrono.timerDuration));
+            const left = Chrono.timerRunning ? Chrono.timerEnd - root.frameNow : Chrono.timerLeft;
+            return Math.max(0, Math.min(1, left / Chrono.timerDuration));
         }
         // What's drawn. Tracks the level directly while it drains; when it rises
         // (+1 min, finishing, reset) it sweeps there on a spring instead.
         property real shownLevel: 1
 
         // Pomodoro breaks swap primary for tertiary, so the phase reads from the bar alone.
-        readonly property color fillColour: Chrono.timerFinished ? Colours.palette.m3error : Chrono.timerPaused ? Colours.palette.m3outline : Chrono.pomoBreak ? Colours.palette.m3tertiary : Colours.palette.m3primary
-        readonly property color fillTextColour: Chrono.timerFinished ? Colours.palette.m3onError : Chrono.timerPaused ? Colours.palette.m3surface : Chrono.pomoBreak ? Colours.palette.m3onTertiary : Colours.palette.m3onPrimary
+        // The stopwatch uses secondary, so it never gets mistaken for a timer.
+        readonly property color fillColour: Chrono.timerFinished ? Colours.palette.m3error : Chrono.timerPaused || root.swPaused ? Colours.palette.m3outline : Chrono.pomoBreak ? Colours.palette.m3tertiary : root.swMode ? Colours.palette.m3secondary : Colours.palette.m3primary
+        readonly property color fillTextColour: Chrono.timerFinished ? Colours.palette.m3onError : Chrono.timerPaused || root.swPaused ? Colours.palette.m3surface : Chrono.pomoBreak ? Colours.palette.m3onTertiary : root.swMode ? Colours.palette.m3onSecondary : Colours.palette.m3onPrimary
         readonly property color trackColour: Chrono.timerFinished ? Colours.palette.m3errorContainer : Chrono.pomoBreak ? Colours.palette.m3tertiaryContainer : Colours.palette.m3secondaryContainer
         readonly property color trackTextColour: Chrono.timerFinished ? Colours.palette.m3onErrorContainer : Chrono.pomoBreak ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3onSecondaryContainer
 
         // Over an hour shows "1h" over minutes, otherwise minutes over seconds.
         readonly property list<string> parts: {
-            const total = Chrono.timerFinished ? 0 : Math.ceil(Chrono.timerLeft / 1000);
+            const total = root.swMode ? root.swSec : Chrono.timerFinished ? 0 : Math.ceil(Chrono.timerLeft / 1000);
             const pad = n => n.toString().padStart(2, "0");
             if (total >= 3600)
                 return [`${Math.floor(total / 3600)}h`, pad(Math.floor(total / 60) % 60)];
             return [pad(Math.floor(total / 60)), pad(total % 60)];
         }
 
+        // Stopwatch: each second ticks the fill up a notch on a quick spring, like a
+        // mechanical hand. At the minute it pours back down with a bounce.
+        property bool sweepFast
+
         onLevelChanged: {
+            if (root.swMode) {
+                const wrapped = level < shownLevel;
+                sweepFast = !wrapped;
+                sweep.to = level;
+                sweep.restart();
+                if (wrapped && root.swSec > 0)
+                    bump.restart();
+                return;
+            }
+            sweepFast = false;
             if (level > shownLevel) {
                 sweep.to = level;
                 sweep.restart();
@@ -117,8 +211,38 @@ StyledRect {
 
             target: glass
             property: "shownLevel"
-            type: Anim.DefaultSpatial
+            type: glass.sweepFast ? Anim.FastSpatial : Anim.DefaultSpatial
             onFinished: glass.shownLevel = glass.level
+        }
+
+        // Lap flash: the empty part of the glass briefly floods with the fill colour.
+        StyledRect {
+            id: flash
+
+            anchors.fill: parent
+            topLeftRadius: Tokens.rounding.full
+            topRightRadius: Tokens.rounding.full
+            bottomLeftRadius: root.chipRadius
+            bottomRightRadius: root.chipRadius
+            color: glass.fillColour
+            opacity: 0
+
+            SequentialAnimation {
+                id: lapFlash
+
+                Anim {
+                    target: flash
+                    property: "opacity"
+                    to: 0.55
+                    type: Anim.FastEffects
+                }
+                Anim {
+                    target: flash
+                    property: "opacity"
+                    to: 0
+                    type: Anim.SlowEffects
+                }
+            }
         }
 
         // The text is drawn twice: once in the track colour, and once more inside the
