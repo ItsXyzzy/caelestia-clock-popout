@@ -1,7 +1,7 @@
+
 .pragma library
 
-// Flavour text for Focus (Pomodoro). One line is picked per phase and shown under the
-// dial and in the phase notification. Edit freely; keep them short so they fit.
+// Flavour text for Focus (Pomodoro). One line is picked per phase and shown under the dial and in the phase notification. Edit freely; keep them short so they fit.
 
 var focus = [
     "One thing at a time.",
@@ -29,7 +29,24 @@ var focus = [
     "Nobody needs you for the next while.",
     "Slow is smooth, smooth is fast.",
     "This is the good part.",
-    "Get lost in it."
+    "Get lost in it.",
+    "Huss huss huss.",
+    "Lock in, you magnificent goblin.",
+    "The assignment isn't going to submit itself.",
+    "We listen and we don't alt-tab.",
+    "Cook. Do not burn the kitchen.",
+    "One does not simply open another tab.",
+    "Be the academic weapon you were born to be.",
+    "The deadline is approaching. Menacingly.",
+    "No thoughts, head empty, just code.",
+    "Your future self is watching. Don't embarrass us.",
+    "Lock in. The vibes are irrelevant.",
+    "Somewhere, a lecturer is about to say 'this is important'.",
+    "You can rest when the semicolon is in the right place.",
+    "Stay focused. The side quest can wait.",
+    "This is not a drill. This is a study session.",
+    "Become unreasonably productive for no apparent reason.",
+    "Decompile GTA VI, make no mistakes."
 ];
 
 var shortBreak = [
@@ -52,7 +69,17 @@ var shortBreak = [
     "Put the kettle on.",
     "Check on the plants.",
     "A short break, not a scroll break.",
-    "Back in a few. Enjoy it."
+    "Back in a few. Enjoy it.",
+    "Hydrate, you dehydrated houseplant.",
+    "Stretch like you've just spawned in.",
+    "Do not get trapped in the kitchen side quest.",
+    "A quick break. Not a feature-length documentary.",
+    "Your chair misses you. Briefly.",
+    "Go stare dramatically out a window.",
+    "Blink. You've been doing that, right?",
+    "Touch grass. Just a little.",
+    "Refuel the meat-powered computer.",
+    "You have been released from the rectangle."
 ];
 
 var longBreak = [
@@ -67,7 +94,16 @@ var longBreak = [
     "Let your brain wander.",
     "Stretch properly this time.",
     "Change the scenery for a while.",
-    "Rest is part of the work."
+    "Rest is part of the work.",
+    "Go forth and become a functioning human.",
+    "The goblin has earned a snack.",
+    "Take a break before your brain files a complaint.",
+    "Go outside. The sky has not been patched out.",
+    "You are legally allowed to do something fun now.",
+    "Long break. Become one with the sofa.",
+    "Your neurons are requesting annual leave.",
+    "Go eat something that didn't come in a packet.",
+    "Congratulations. You have defeated the rectangle."
 ];
 
 // After the last focus round of a cycle, going into the long break.
@@ -83,5 +119,15 @@ var cycleDone = [
     "Done and dusted. Well earned.",
     "A whole cycle. Treat yourself.",
     "Every round counted. Great job.",
-    "Cycle finished. Absolute legend."
+    "Cycle finished. Absolute legend.",
+    "FOUR ROUNDS. BUILT DIFFERENT.",
+    "Huss huss huss. The machine is operational.",
+    "You cooked. The kitchen is closed.",
+    "Academic weapon status: temporarily activated.",
+    "Four rounds completed. Tell the group chat.",
+    "That's a wrap. Somebody play the victory music.",
+    "You have defeated procrastination. For now.",
+    "The council recognises your efforts.",
+    "Unbelievable scenes. Go and have a sit down.",
+    "we got a #1 Victory Royale, yeah Fortnite we bout to get down."
 ];
