@@ -97,6 +97,8 @@ PATCH_LIST=(
     "Bar.qml.patch|modules/bar/Bar.qml|id === \"clock\""
     "Content.qml.patch|modules/bar/popouts/Content.qml|ClockPopout"
     "Wrapper.qml.patch|modules/bar/popouts/Wrapper.qml|Countdowns.composing"
+    "ContentWindow.qml.patch|modules/drawers/ContentWindow.qml|Chrono.popoutPinned"
+    "Interactions.qml.patch|modules/drawers/Interactions.qml|Chrono.popoutPinned"
 )
 
 conflicts=()

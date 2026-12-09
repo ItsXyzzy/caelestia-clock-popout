@@ -32,7 +32,24 @@ ColumnLayout {
     // The stats page lives in the popout, which listens for this.
     signal statsRequested
 
-    Component.onCompleted: mode = mode
+    Component.onCompleted: {
+        mode = Chrono.requestFocus && !plainBusy ? 1 : mode;
+        Chrono.requestFocus = false;
+        Chrono.popoutMode = mode;
+    }
+    Component.onDestruction: Chrono.popoutMode = 0
+    onModeChanged: Chrono.popoutMode = mode
+
+    // The Focus shortcut while the popout is already open.
+    Connections {
+        function onOpenRequested(page: int): void {
+            if (page === 1 && Chrono.requestFocus && !root.plainBusy)
+                root.mode = 1;
+            Chrono.requestFocus = false;
+        }
+
+        target: Chrono
+    }
 
     spacing: Tokens.spacing.large
 

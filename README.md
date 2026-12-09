@@ -10,6 +10,7 @@ A calendar, timer, stopwatch, Pomodoro and world clock popout for the bar clock 
 - Scroll or use the arrows to change month, and click the title to jump back to today
 - **Public holidays** for your country, worked out from your system timezone, marked with a dot
 - **Countdowns:** click any day to name it. A "Coming up" list shows days left and how far along you are since adding it
+- Tap the Week chip in the header to swap it for your next countdown
 
 **Timer**
 - Presets, plus scroll on the dial: the left side changes minutes, the right side changes seconds
@@ -97,12 +98,23 @@ Run it again any time to change it. Then restart the shell and hover the clock. 
 
 ## Shortcuts
 
-Two global shortcuts you can bind in your Hyprland config:
+Global shortcuts you can bind in your Hyprland config. The `clock…` ones open the popout at the bar clock on that page; it stays open until you press Escape, click outside, or press the same shortcut again.
 
+Caelestia's Hyprland config is Lua, so add these to `~/.config/caelestia/hypr-user.lua` (it survives updates):
+
+```lua
+hl.bind("CTRL + SUPER + C", hl.dsp.global("caelestia:clockCalendar"))
+hl.bind("CTRL + SUPER + T", hl.dsp.global("caelestia:clockTimer"))
+hl.bind("CTRL + SUPER + F", hl.dsp.global("caelestia:clockFocus"))      -- Timer tab on Focus
+hl.bind("CTRL + SUPER + S", hl.dsp.global("caelestia:clockStopwatch"))
+hl.bind("CTRL + SUPER + W", hl.dsp.global("caelestia:clockWorld"))
+hl.bind("CTRL + SUPER + P", hl.dsp.global("caelestia:focusToggle"))     -- start focus, or pause/resume it
+hl.bind("CTRL + SUPER + SHIFT + P", hl.dsp.global("caelestia:clockPause")) -- pause/resume whatever's running
 ```
-bind = SUPER, P, global, caelestia:focusToggle   # start a focus session, or pause/resume it
-bind = SUPER SHIFT, P, global, caelestia:clockPause   # pause/resume whatever's running
-```
+
+On an older hyprlang (`.conf`) setup it's `bind = CTRL SUPER, C, global, caelestia:clockCalendar` and so on.
+
+These keys are free in a stock Caelestia setup; pick others if you like.
 
 ## Uninstall
 
@@ -114,7 +126,7 @@ Your timers, countdowns, focus stats and holiday cache stay in `~/.local/state/c
 
 ## Good to know
 
-- It replaces the stock `Clock.qml` and patches three small lines into `Bar.qml`, `Content.qml` and `Wrapper.qml`. The originals are saved with a `.clock-bak` suffix. The uninstaller reverses the patches, so changes other mods made to those files are kept.
+- It replaces the stock `Clock.qml` and patches a few lines into `Bar.qml`, `Content.qml`, `Wrapper.qml`, `ContentWindow.qml` and `Interactions.qml` (the last two let shortcuts open the popout and keep it open). The originals are saved with a `.clock-bak` suffix. The uninstaller reverses the patches, so changes other mods made to those files are kept.
 - The `Wrapper.qml` patch lets the popout take keyboard focus while you name a countdown, the same way the Wi-Fi password field does. Keep the mouse over the popout while you type, because moving off it closes the popout.
 - Holidays come from [Nager.Date](https://date.nager.at) (free, no key). Only nationwide holidays are shown. Last year, this year and next year are cached and fetched again every 30 days (change it with `--refresh-days`). Other years you scroll to are fetched when you view them but not saved.
 - If a timer ends while the shell is off or the laptop is asleep, the notification comes when it's back.
@@ -125,7 +137,7 @@ Your timers, countdowns, focus stats and holiday cache stay in `~/.local/state/c
 1. Copy `qml/modules/bar/popouts/clock/` to `~/.config/quickshell/caelestia/modules/bar/popouts/`.
 2. Copy the three files in `qml/services/` to `~/.config/quickshell/caelestia/services/`.
 3. Copy `qml/modules/bar/components/Clock.qml` over the stock one.
-4. Apply the patches from inside `~/.config/quickshell/caelestia`: `patch -p1 < /path/to/patches/Bar.qml.patch`, and the same for `Content.qml.patch` and `Wrapper.qml.patch`. Each one is a couple of lines, so you can also make the changes by hand.
+4. Apply the patches from inside `~/.config/quickshell/caelestia`: `patch -p1 < /path/to/patches/Bar.qml.patch`, and the same for `Content.qml.patch`, `Wrapper.qml.patch`, `ContentWindow.qml.patch` and `Interactions.qml.patch`. They're small, so you can also make the changes by hand.
 
 ## Credits
 

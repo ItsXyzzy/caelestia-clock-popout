@@ -64,6 +64,10 @@ Singleton {
 
     // First-run hints, hidden for good once you've used the thing they explain.
     property bool scrollHintSeen: false
+    // Header chip shows the next countdown instead of the week number (tap to switch).
+    property bool chipCountdown: false
+    // Header clock shows seconds (double-click it to switch).
+    property bool headerSeconds: false
     property bool dayHintSeen: false
 
     readonly property bool pomoBreak: pomoActive && pomoPhase !== "focus"
@@ -189,6 +193,64 @@ Singleton {
             timerRunning ? pauseTimer() : startTimer();
         else if (!timerActive && !timerFinished)
             startPomodoro();
+    }
+
+    // ---- Opening the popout from a shortcut ----
+    // The drawers window on the active screen listens for openRequested (a small
+    // ContentWindow.qml patch), opens the popout at the bar clock and pins it: it then
+    // stays until you press Escape, click outside, or hover something else on the bar.
+    property bool popoutPinned: false
+    // Page the popout is showing, so pressing the same shortcut again closes it.
+    property int popoutPage: -1
+    // Timer tab's sub-tab (0 timer, 1 focus), for the same reason.
+    property int popoutMode: 0
+    property int requestedPage: -1
+    property bool requestFocus: false
+
+    signal openRequested(int page)
+    signal closeRequested
+
+    // Same shortcut again closes it; another one switches page.
+    function openPage(page: int, focus: bool): void {
+        const showing = popoutPage === 1 ? (popoutMode === 1 ? "focus" : "timer") : popoutPage;
+        const wanted = focus ? "focus" : page === 1 ? "timer" : page;
+        if (popoutPage >= 0 && showing === wanted) {
+            closeRequested();
+            return;
+        }
+        requestedPage = page;
+        requestFocus = focus;
+        openRequested(page);
+    }
+
+    CustomShortcut {
+        name: "clockCalendar"
+        description: "Open the clock popout on the calendar"
+        onPressed: root.openPage(0, false)
+    }
+
+    CustomShortcut {
+        name: "clockTimer"
+        description: "Open the clock popout on the timer"
+        onPressed: root.openPage(1, false)
+    }
+
+    CustomShortcut {
+        name: "clockFocus"
+        description: "Open the clock popout on Focus (Pomodoro)"
+        onPressed: root.openPage(1, true)
+    }
+
+    CustomShortcut {
+        name: "clockStopwatch"
+        description: "Open the clock popout on the stopwatch"
+        onPressed: root.openPage(2, false)
+    }
+
+    CustomShortcut {
+        name: "clockWorld"
+        description: "Open the clock popout on world clocks"
+        onPressed: root.openPage(3, false)
     }
 
     // Bind in Hyprland, e.g.  bind = SUPER, P, global, caelestia:focusToggle
@@ -445,6 +507,8 @@ Singleton {
             scrollHintSeen: root.scrollHintSeen,
             dayHintSeen: root.dayHintSeen,
             pomoDnd: root.pomoDnd,
+            chipCountdown: root.chipCountdown,
+            headerSeconds: root.headerSeconds,
             dndOwned: root.dndOwned
         }))
     }
@@ -475,6 +539,8 @@ Singleton {
                 root.scrollHintSeen = d.scrollHintSeen ?? false;
                 root.dayHintSeen = d.dayHintSeen ?? false;
                 root.pomoDnd = d.pomoDnd ?? true;
+                root.chipCountdown = d.chipCountdown ?? false;
+                root.headerSeconds = d.headerSeconds ?? false;
                 root.dndOwned = d.dndOwned ?? false;
             } catch (e) {}
             root.ready = true;

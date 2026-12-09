@@ -137,7 +137,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: WorldClocks.cities.length > 0
             text: qsTr("%1 of %2").arg(WorldClocks.cities.length).arg(WorldClocks.maxCities)
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.medium
         }
 
@@ -259,7 +259,8 @@ ColumnLayout {
 
                         Layout.fillWidth: true
                         implicitHeight: sugRow.implicitHeight + Tokens.padding.small * 2
-                        radius: Tokens.rounding.medium
+                        // Concentric with the card: inner = outer - padding.
+                        radius: searchCard.radius - Tokens.padding.small
                         color: current ? Qt.alpha(Colours.palette.m3onPrimaryContainer, 0.12) : "transparent"
 
                         RowLayout {
@@ -293,7 +294,7 @@ ColumnLayout {
                         }
 
                         StateLayer {
-                            radius: Tokens.rounding.medium
+                            radius: sug.radius
                             color: Colours.palette.m3onPrimaryContainer
                             onClicked: root.commit(sug.modelData.zone)
                         }
@@ -426,7 +427,7 @@ ColumnLayout {
 
                     x: Math.max(0, Math.min(tickRow.width - width, tickRow.width * modelData / 24 - width / 2))
                     text: Units.twelveHourClock ? ["12a", "6a", "12p", "6p", "12a"][modelData / 6] : modelData.toString().padStart(2, "0")
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }
@@ -525,10 +526,18 @@ ColumnLayout {
         }
     }
 
-    Repeater {
-        model: root.cities
+    // Expressive segmented list: the cards form one group, 2dp apart, with large
+    // outer corners and small inner ones.
+    ColumnLayout {
+        Layout.fillWidth: true
+        visible: root.cities.length > 0
+        spacing: 2
 
-        CityCard {}
+        Repeater {
+            model: root.cities
+
+            CityCard {}
+        }
     }
 
     // First run: an invitation rather than an empty page.
@@ -606,11 +615,43 @@ ColumnLayout {
         readonly property bool lit: root.hoveredZone === modelData.zone
         readonly property real s: root.stage(0.25 + index * 0.08)
         readonly property real nudge: Tokens.padding.extraLarge
+        readonly property bool first: index === 0
+        readonly property bool last: index === root.cities.length - 1
+        // Inner corners: extra small at rest, medium when lit. Outer corners stay large.
+        readonly property real shapeRadius: lit ? Tokens.rounding.medium : Tokens.rounding.extraSmall
+        readonly property real outerRadius: Math.max(shapeRadius, Tokens.rounding.large)
 
         Layout.fillWidth: true
         implicitHeight: cardRow.implicitHeight + Tokens.padding.small * 2
-        radius: Tokens.rounding.large
+        topLeftRadius: first ? outerRadius : shapeRadius
+        topRightRadius: first ? outerRadius : shapeRadius
+        bottomLeftRadius: last ? outerRadius : shapeRadius
+        bottomRightRadius: last ? outerRadius : shapeRadius
         color: lit ? Colours.tPalette.m3surfaceContainerHighest : Colours.tPalette.m3surfaceContainerHigh
+
+        Behavior on topLeftRadius {
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+
+        Behavior on topRightRadius {
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+
+        Behavior on bottomLeftRadius {
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+
+        Behavior on bottomRightRadius {
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
         opacity: s
         transform: Translate {
             y: (1 - card.s) * card.nudge
@@ -644,6 +685,13 @@ ColumnLayout {
 
                 implicitWidth: Tokens.padding.large * 3.4
                 implicitHeight: implicitWidth
+                scale: badgeTap.pressed ? 0.85 : 1
+
+                Behavior on scale {
+                    Anim {
+                        type: Anim.FastSpatial
+                    }
+                }
 
                 MaterialShape {
                     anchors.centerIn: parent
@@ -673,12 +721,18 @@ ColumnLayout {
                 }
 
                 TapHandler {
+                    id: badgeTap
+
                     onTapped: WorldClocks.remove(card.modelData.zone)
                 }
             }
 
+            // Takes whatever's left and is allowed to shrink, so a long name or offset
+            // elides instead of pushing the time off the edge of the popout.
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.preferredWidth: 0
+                Layout.minimumWidth: 0
                 spacing: 0
 
                 StyledText {
@@ -689,12 +743,37 @@ ColumnLayout {
                     font: Tokens.font.body.builders.large.weight(Font.Medium).build()
                 }
 
-                StyledText {
+                // Another day there is the thing to notice, so it gets a small
+                // tertiary badge. Same day just shows the offset.
+                RowLayout {
                     Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: `${root.dayLabel(card.modelData.dayDiff)} · ${root.diffLabel(card.modelData.diff)}`
-                    color: card.modelData.dayDiff !== 0 ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
-                    font: Tokens.font.body.small
+                    spacing: Tokens.spacing.small
+
+                    StyledRect {
+                        visible: card.modelData.dayDiff !== 0
+                        implicitWidth: dayText.implicitWidth + Tokens.padding.small * 2
+                        implicitHeight: dayText.implicitHeight
+                        radius: Tokens.rounding.full
+                        color: Colours.palette.m3tertiaryContainer
+
+                        StyledText {
+                            id: dayText
+
+                            anchors.centerIn: parent
+                            text: root.dayLabel(card.modelData.dayDiff)
+                            color: Colours.palette.m3onTertiaryContainer
+                            font: Tokens.font.label.builders.medium.weight(Font.Bold).build()
+                        }
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
+                        text: root.diffLabel(card.modelData.diff)
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.body.small
+                    }
                 }
             }
 
@@ -727,7 +806,7 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignRight
                     visible: text.length > 0
                     text: root.sunLabel(card.modelData)
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }

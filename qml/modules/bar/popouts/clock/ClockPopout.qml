@@ -64,6 +64,7 @@ Item {
     }
 
     onPageChanged: {
+        Chrono.popoutPage = page;
         statsOpen = false;
         unsettle();
     }
@@ -87,8 +88,30 @@ Item {
         page = index;
     }
 
-    // Break the binding so switching tabs sticks while the popout is open.
-    Component.onCompleted: page = page
+    // Break the binding so switching tabs sticks while the popout is open. A shortcut
+    // can ask for a particular page.
+    Component.onCompleted: {
+        if (Chrono.requestedPage >= 0) {
+            page = Chrono.requestedPage;
+            Chrono.requestedPage = -1;
+        } else {
+            page = page;
+        }
+        Chrono.popoutPage = page;
+    }
+    Component.onDestruction: Chrono.popoutPage = -1
+
+    // A shortcut pressed while the popout is already open just switches page.
+    Connections {
+        function onOpenRequested(page: int): void {
+            if (Chrono.requestedPage < 0)
+                return;
+            root.select(Chrono.requestedPage);
+            Chrono.requestedPage = -1;
+        }
+
+        target: Chrono
+    }
 
     implicitWidth: popoutWidth
     implicitHeight: layout.implicitHeight
@@ -109,6 +132,8 @@ Item {
 
         // Header: a date badge that ticks round once a minute, like a second hand.
         RowLayout {
+            id: headerRow
+
             Layout.fillWidth: true
             Layout.leftMargin: Tokens.padding.extraSmall
             Layout.rightMargin: Tokens.padding.small
@@ -212,36 +237,115 @@ Item {
             }
 
             ColumnLayout {
+                id: dateCol
+
                 Layout.fillWidth: true
+                // Never squeezed: the chip gives way instead.
+                Layout.minimumWidth: implicitWidth
                 spacing: 0
 
-                Row {
-                    spacing: Tokens.spacing.extraSmall
+                // The time, matching the world clocks, with seconds in a small chip that
+                // slides out when you double-click it.
+                Item {
+                    id: headClock
 
-                    Digits {
-                        id: clockDigits
+                    property real secs: Chrono.headerSeconds ? 1 : 0
+                    readonly property real sf: Math.max(0, Math.min(1, secs))
 
-                        animate: true
-                        text: Time.format(Units.twelveHourClock ? "h:mm" : "HH:mm")
-                        font: Tokens.font.clock.size(30).weight(Font.DemiBold).build()
-                        // Tertiary, like the bar clock it opens from.
-                        colour: Colours.palette.m3tertiary
+                    implicitWidth: clockRow.implicitWidth
+                    implicitHeight: clockRow.implicitHeight
+
+                    Behavior on secs {
+                        Anim {
+                            type: Anim.DefaultSpatial
+                        }
                     }
 
-                    StyledText {
-                        anchors.bottom: clockDigits.bottom
-                        anchors.bottomMargin: Tokens.padding.extraSmall
-                        visible: Units.twelveHourClock
-                        text: Time.amPmStr.toLowerCase()
-                        color: Qt.alpha(Colours.palette.m3tertiary, 0.7)
-                        font: Tokens.font.label.large
+                    TapHandler {
+                        onDoubleTapped: {
+                            Chrono.headerSeconds = !Chrono.headerSeconds;
+                            Chrono.save();
+                        }
+                    }
+
+                    HoverHandler {
+                        id: clockHover
+                    }
+
+                    // Hover state layer (8% of the content colour), so the double-click
+                    // has something to say it's there. Bleeds past the digits instead of
+                    // pushing the layout around.
+                    StyledRect {
+                        anchors.fill: parent
+                        anchors.leftMargin: -Tokens.padding.small
+                        anchors.rightMargin: -Tokens.padding.small
+                        radius: Tokens.rounding.full
+                        color: Qt.alpha(Colours.palette.m3tertiary, clockHover.hovered ? 0.08 : 0)
+                    }
+
+                    Row {
+                        id: clockRow
+
+                        spacing: Tokens.spacing.extraSmall / 2
+
+                        // Same look as the world clocks: one bold run of rolling digits,
+                        // in tertiary like the bar clock it opens from.
+                        Digits {
+                            id: hoursDigits
+
+                            animate: true
+                            text: Time.format(Units.twelveHourClock ? "h:mm" : "HH:mm")
+                            font: Tokens.font.clock.size(34).weight(Font.Bold).build()
+                            colour: Colours.palette.m3tertiary
+                        }
+
+                        // Seconds chip: opens sideways on a spring.
+                        Item {
+                            anchors.verticalCenter: hoursDigits.verticalCenter
+                            implicitWidth: (secChip.implicitWidth + Tokens.spacing.small) * headClock.secs
+                            implicitHeight: secChip.implicitHeight
+                            visible: headClock.secs > 0.01
+                            clip: true
+
+                            StyledRect {
+                                id: secChip
+
+                                x: Tokens.spacing.small
+                                implicitWidth: secDigits.implicitWidth + Tokens.padding.small * 2
+                                implicitHeight: secDigits.implicitHeight + Tokens.padding.extraSmall
+                                radius: Tokens.rounding.full
+                                color: Colours.palette.m3tertiaryContainer
+                                opacity: headClock.sf
+                                scale: 0.6 + 0.4 * headClock.sf
+
+                                Digits {
+                                    id: secDigits
+
+                                    anchors.centerIn: parent
+                                    animate: Chrono.headerSeconds
+                                    text: Time.format("ss")
+                                    font: Tokens.font.clock.size(16).weight(Font.Bold).build()
+                                    colour: Colours.palette.m3onTertiaryContainer
+                                }
+                            }
+                        }
+
+                        StyledText {
+                            anchors.baseline: hoursDigits.baseline
+                            leftPadding: Tokens.spacing.extraSmall
+                            visible: Units.twelveHourClock
+                            text: Time.amPmStr.toLowerCase()
+                            color: Colours.palette.m3onSurfaceVariant
+                            font: Tokens.font.label.builders.large.weight(Font.Bold).build()
+                        }
                     }
                 }
 
                 StyledText {
                     text: Time.format("dddd")
                     color: Colours.palette.m3primary
-                    font: Tokens.font.title.builders.medium.weight(Font.DemiBold).build()
+                    // Emphasized title: same size, heavier.
+                    font: Tokens.font.title.builders.medium.weight(Font.Bold).build()
                 }
 
                 StyledText {
@@ -251,19 +355,156 @@ Item {
                 }
             }
 
+            // Week number, or tap it for your next countdown. The faces roll past each
+            // other like the digits do, the chip stretches to fit, and it remembers which
+            // one you left it on. With no countdowns it just gives a little shrug.
+            //
+            // It's a toggle, so it changes shape with its state: fully round on the week,
+            // squarer on the countdown, squarer still while pressed. The days left sit in
+            // a nested badge whose corners follow the chip's (inner = outer - inset).
             StyledRect {
-                implicitWidth: weekLabel.implicitWidth + Tokens.padding.medium * 2
+                id: chip
+
+                readonly property var next: Countdowns.upcoming[0] ?? null
+                readonly property bool showCountdown: Chrono.chipCountdown && next !== null
+                readonly property int daysLeft: next ? Countdowns.daysUntil(next.date) : 0
+                readonly property bool today: showCountdown && daysLeft === 0
+                readonly property real inset: Tokens.padding.extraSmall
+                readonly property real weekWidth: weekLabel.implicitWidth + Tokens.padding.medium * 2
+                // Everything on the countdown face except the name.
+                readonly property real cdFixed: Tokens.padding.small + cdIcon.implicitWidth + Tokens.spacing.small * 2 + cdBadge.implicitWidth + inset
+                // The chip asks for its natural width but may shrink (the date column
+                // can't), so a long countdown name is cut to whatever width it gets
+                // instead of pushing the popout wider.
+                readonly property real naturalWidth: weekWidth + (cdFixed + nameMetrics.advanceWidth - weekWidth) * f
+                readonly property real maxText: Math.max(0, width - cdFixed)
+                property real face: showCountdown ? 1 : 0
+                readonly property real f: Math.max(0, Math.min(1, face))
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: naturalWidth
+                Layout.maximumWidth: naturalWidth
+                Layout.minimumWidth: weekWidth
+                implicitWidth: naturalWidth
                 implicitHeight: weekLabel.implicitHeight + Tokens.padding.small * 2
-                radius: Tokens.rounding.full
-                color: Colours.palette.m3tertiaryContainer
+                radius: chipArea.pressed ? Tokens.rounding.small : showCountdown ? Tokens.rounding.medium : height / 2
+                color: showCountdown ? Colours.palette.m3primaryContainer : Colours.palette.m3tertiaryContainer
+                clip: true
+
+                Behavior on face {
+                    Anim {
+                        type: Anim.DefaultSpatial
+                    }
+                }
+
+                Behavior on radius {
+                    Anim {
+                        type: Anim.FastSpatial
+                    }
+                }
+
+                SequentialAnimation {
+                    id: shrug
+
+                    Anim {
+                        target: chip
+                        property: "scale"
+                        to: 0.9
+                        type: Anim.FastSpatial
+                    }
+                    Anim {
+                        target: chip
+                        property: "scale"
+                        to: 1
+                        type: Anim.DefaultSpatial
+                    }
+                }
+
+                StateLayer {
+                    id: chipArea
+
+                    radius: chip.radius
+                    color: chip.showCountdown ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onTertiaryContainer
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (!chip.next) {
+                            shrug.restart();
+                            return;
+                        }
+                        Chrono.chipCountdown = !Chrono.chipCountdown;
+                        Chrono.save();
+                    }
+                }
 
                 StyledText {
                     id: weekLabel
 
-                    anchors.centerIn: parent
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: (parent.height - height) / 2 - chip.face * parent.height
+                    opacity: 1 - chip.f
                     text: Tr.tr("Week %1").arg(calendar.isoWeek(Time.date))
                     color: Colours.palette.m3onTertiaryContainer
                     font: Tokens.font.label.builders.large.weight(Font.Bold).build()
+                }
+
+                Item {
+                    id: countdownFace
+
+                    width: parent.width
+                    height: parent.height
+                    y: (1 - chip.face) * parent.height
+                    opacity: chip.f
+
+                    MaterialIcon {
+                        id: cdIcon
+
+                        x: Tokens.padding.small
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: chip.today ? "celebration" : "event"
+                        fill: 1
+                        color: Colours.palette.m3onPrimaryContainer
+                        fontStyle: Tokens.font.icon.small
+                    }
+
+                    StyledText {
+                        x: cdIcon.x + cdIcon.implicitWidth + Tokens.spacing.small
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(nameMetrics.advanceWidth + 1, chip.maxText)
+                        elide: Text.ElideRight
+                        text: chip.next?.name ?? ""
+                        color: Colours.palette.m3onPrimaryContainer
+                        font: Tokens.font.label.large
+
+                        TextMetrics {
+                            id: nameMetrics
+
+                            font: Tokens.font.label.large
+                            text: chip.next?.name ?? ""
+                        }
+                    }
+
+                    // Days left: the number that matters, in its own filled badge.
+                    // Tertiary on the day itself.
+                    StyledRect {
+                        id: cdBadge
+
+                        anchors.right: parent.right
+                        anchors.rightMargin: chip.inset
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitWidth: Math.max(implicitHeight, cdDays.implicitWidth + Tokens.padding.small * 2)
+                        implicitHeight: chip.height - chip.inset * 2
+                        radius: Math.max(0, chip.radius - chip.inset)
+                        color: chip.today ? Colours.palette.m3tertiary : Colours.palette.m3primary
+
+                        StyledText {
+                            id: cdDays
+
+                            anchors.centerIn: parent
+                            text: !chip.next ? "" : chip.daysLeft === 0 ? Tr.tr("Today") : chip.daysLeft === 1 ? Tr.tr("1 day") : Tr.tr("%1d").arg(chip.daysLeft)
+                            color: chip.today ? Colours.palette.m3onTertiary : Colours.palette.m3onPrimary
+                            font: Tokens.font.label.builders.large.weight(Font.Bold).build()
+                        }
+                    }
                 }
             }
         }

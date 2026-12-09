@@ -2,7 +2,7 @@
 #
 # Caelestia clock popout: uninstaller
 #
-# Reverses the three small patches (falling back to the backups the installer made),
+# Reverses the five small patches (falling back to the backups the installer made),
 # restores the stock bar clock, and removes the popout and its services.
 # Your timers, countdowns and holiday cache in ~/.local/state/caelestia are kept.
 #
@@ -30,7 +30,7 @@ echo "Removing the clock popout..."
 
 # Reverse-patch first, so changes other mods made to these files since are kept.
 # Only if that fails, put the backup back.
-for entry in "Bar.qml.patch|modules/bar/Bar.qml" "Content.qml.patch|modules/bar/popouts/Content.qml" "Wrapper.qml.patch|modules/bar/popouts/Wrapper.qml"; do
+for entry in "Bar.qml.patch|modules/bar/Bar.qml" "Content.qml.patch|modules/bar/popouts/Content.qml" "Wrapper.qml.patch|modules/bar/popouts/Wrapper.qml" "ContentWindow.qml.patch|modules/drawers/ContentWindow.qml" "Interactions.qml.patch|modules/drawers/Interactions.qml"; do
     IFS="|" read -r name file <<<"$entry"
     if command -v patch >/dev/null && patch -p1 -d "$TARGET" -R --dry-run -s <"$PATCHES/$name" >/dev/null 2>&1; then
         patch -p1 -d "$TARGET" -R -s --no-backup-if-mismatch <"$PATCHES/$name"
