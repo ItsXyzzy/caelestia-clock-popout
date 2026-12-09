@@ -237,7 +237,9 @@ ColumnLayout {
                 id: face
 
                 anchors.centerIn: parent
-                implicitSize: (ring.arcRadius - ring.thickness) * 2 - Tokens.padding.medium
+                // Fills the ring's inner edge with a small gap, and grows (up to that edge)
+                // if the digits would otherwise poke past the shape's scallops.
+                implicitSize: Math.min((ring.arcRadius - ring.thickness / 2) * 2, Math.max((ring.arcRadius - ring.thickness / 2 - Tokens.padding.small) * 2, faceText.implicitWidth + Tokens.padding.large * 2))
                 shape: Chrono.timerFinished ? MaterialShape.SoftBurst : Chrono.timerRunning ? MaterialShape.Cookie9Sided : Chrono.timerPaused ? MaterialShape.Cookie4Sided : MaterialShape.Circle
                 color: Chrono.timerFinished ? Colours.palette.m3errorContainer : Chrono.timerRunning ? root.accentContainer : Colours.tPalette.m3surfaceContainerHigh
                 animationEasing: Tokens.anim.expressiveDefaultSpatial
@@ -250,6 +252,8 @@ ColumnLayout {
         }
 
         ColumnLayout {
+            id: faceText
+
             anchors.centerIn: parent
             spacing: 0
 
