@@ -68,6 +68,19 @@ remove_service() {
 remove_service Chrono "Timer and stopwatch state for the clock popout"
 remove_service Holidays "Public holidays for the calendar"
 remove_service Countdowns "Countdowns to dates you pick on the calendar"
+if [ -f "$TARGET/services/ChronoLines.js" ] && grep -q "Flavour text for Focus" "$TARGET/services/ChronoLines.js"; then
+    rm -f "$TARGET/services/ChronoLines.js"
+    echo "  ok:   removed services/ChronoLines.js"
+fi
+
+ICONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
+if ls "$ICONS_DIR"/caelestia-clock-*-symbolic.svg >/dev/null 2>&1; then
+    rm -f "$ICONS_DIR"/caelestia-clock-*-symbolic.svg
+    if command -v gtk-update-icon-cache >/dev/null && [ -f "$ICONS_DIR/../../icon-theme.cache" ]; then
+        gtk-update-icon-cache -f -t -q "$ICONS_DIR/../.." || true
+    fi
+    echo "  ok:   removed notification icons"
+fi
 
 echo
 echo "Done. Restart the shell."

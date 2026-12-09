@@ -20,6 +20,7 @@ A calendar, timer, stopwatch and Pomodoro popout for the bar clock in the [Caele
 - Focus, short break and long break, with a long break every 4 rounds. Scroll the chips to set the lengths
 - Breaks switch to your tertiary colour, so you can tell the phase at a glance
 - Optional auto-start for the next phase, plus skip and stop
+- A short line of encouragement for each phase (shuffled, so they don't repeat soon), and a proper congratulations when you finish a full cycle. They're in `services/ChronoLines.js` if you want to write your own
 
 **Stopwatch**
 - Centiseconds and laps, with the fastest and slowest lap highlighted
@@ -78,6 +79,7 @@ It shows the country it detected for public holidays and lets you keep automatic
 ./install.sh --country IE      # or GB, US, DE...
 ./install.sh --country none    # no holidays
 ./install.sh --refresh-days 7  # refetch cached holidays weekly (default 30)
+./install.sh --mute            # no finish sound, notifications only
 ```
 
 Run it again any time to change it. Then restart the shell and hover the clock. Don't use sudo. It installs into `~/.config/quickshell/caelestia`, copying the system config there first if you don't have one, so package updates won't undo it.
@@ -104,6 +106,10 @@ Your timers, countdowns and holiday cache stay in `~/.local/state/caelestia` (`c
 2. Copy the three files in `qml/services/` to `~/.config/quickshell/caelestia/services/`.
 3. Copy `qml/modules/bar/components/Clock.qml` over the stock one.
 4. Apply the patches from inside `~/.config/quickshell/caelestia`: `patch -p1 < /path/to/patches/Bar.qml.patch`, and the same for `Content.qml.patch` and `Wrapper.qml.patch`. Each one is a couple of lines, so you can also make the changes by hand.
+
+## Credits
+
+Notification icons are from Google's [Material Symbols](https://github.com/google/material-design-icons) (Apache-2.0). They're installed to `~/.local/share/icons/hicolor` so Caelestia can tint them with your scheme.
 
 ## License
 

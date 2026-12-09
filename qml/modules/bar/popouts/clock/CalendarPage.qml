@@ -603,8 +603,8 @@ ColumnLayout {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Tokens.padding.extraSmall
-            visible: Countdowns.upcoming.length === 0 && !Countdowns.composing
-            text: qsTr("Click a day to count down to it")
+            visible: !Chrono.dayHintSeen && Countdowns.upcoming.length === 0 && !Countdowns.composing
+            text: qsTr("Tip: click a day to start a countdown")
             color: Colours.palette.m3outline
             font: Tokens.font.label.medium
         }

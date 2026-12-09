@@ -217,7 +217,8 @@ ColumnLayout {
                         return Tr.tr("Paused");
                     if (Chrono.timerRunning)
                         return Tr.tr("Ends at %1").arg(Qt.formatDateTime(new Date(Chrono.timerEnd), Units.twelveHourClock ? "h:mm A" : "HH:mm"));
-                    return Tr.tr("Scroll min · sec");
+                    // Explains the split scroll until you've used it once.
+                    return Chrono.scrollHintSeen ? Tr.tr("Ready") : Tr.tr("Scroll minutes or seconds");
                 }
                 color: Chrono.timerFinished ? Colours.palette.m3onErrorContainer : Chrono.timerRunning ? root.textOnAccent : Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.body.small
@@ -243,6 +244,7 @@ ColumnLayout {
                 if (Math.abs(acc) >= 120) {
                     const step = left ? 60000 : 5000;
                     Chrono.addTimerTime(acc > 0 ? step : -step);
+                    Chrono.markHint("scroll");
                     acc = 0;
                 }
             }
@@ -367,6 +369,20 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    // A line of encouragement per phase, or a congratulations after a full cycle.
+    StyledText {
+        Layout.fillWidth: true
+        Layout.leftMargin: Tokens.padding.large
+        Layout.rightMargin: Tokens.padding.large
+        visible: root.focusMode && Chrono.pomoActive && text.length > 0
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
+        animate: true
+        text: Chrono.pomoLine
+        color: Chrono.pomoBreak ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+        font: Tokens.font.body.medium
     }
 
     RowLayout {

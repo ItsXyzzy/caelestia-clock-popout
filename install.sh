@@ -7,7 +7,7 @@
 # Installs into your user config (~/.config/quickshell/caelestia). No sudo needed,
 # and package updates won't overwrite it.
 #
-# Usage: ./install.sh [--country XX] [--refresh-days N]
+# Usage: ./install.sh [--country XX] [--refresh-days N] [--mute]
 #
 set -euo pipefail
 
@@ -22,10 +22,12 @@ BAK=".clock-bak"
 COUNTRY=""
 COUNTRY_SET=0
 REFRESH_DAYS=30
+MUTE=0
+ICONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
 
 usage() {
     cat <<'EOF2'
-Usage: ./install.sh [--country XX] [--refresh-days N]
+Usage: ./install.sh [--country XX] [--refresh-days N] [--mute]
 
   --country       Two-letter country code for public holidays, like IE or GB.
                   Leave it out to detect it from your timezone (recommended),
@@ -33,6 +35,7 @@ Usage: ./install.sh [--country XX] [--refresh-days N]
   --refresh-days  How many days a cached year of holidays is kept before it's
                   fetched again (1-365, default 30). Only last year to next year
                   are saved either way.
+  --mute          No sound when a timer or focus phase ends (notifications only).
 
 Without options it asks, when run in a terminal. Run it again any time to change it.
 EOF2
@@ -46,6 +49,7 @@ while [ $# -gt 0 ]; do
         --refresh-days)   [ $# -ge 2 ] || { echo "--refresh-days needs a value."; exit 1; }
                           REFRESH_DAYS="$2"; shift 2 ;;
         --refresh-days=*) REFRESH_DAYS="${1#*=}"; shift ;;
+        --mute)           MUTE=1; shift ;;
         -h|--help)   usage; exit 0 ;;
         *)           echo "Unknown option: $1"; usage; exit 1 ;;
     esac
@@ -178,7 +182,20 @@ echo "  ok:   modules/bar/popouts/clock/"
 for s in Chrono Holidays Countdowns; do
     cp "$SRC/services/$s.qml" "$TARGET/services/$s.qml"
 done
-echo "  ok:   services/Chrono.qml, Holidays.qml, Countdowns.qml"
+cp "$SRC/services/ChronoLines.js" "$TARGET/services/ChronoLines.js"
+echo "  ok:   services/Chrono.qml, Holidays.qml, Countdowns.qml, ChronoLines.js"
+
+if [ "$MUTE" -eq 1 ]; then soundOn=false; else soundOn=true; fi
+sed -i "s/readonly property bool soundEnabled: [a-z]*/readonly property bool soundEnabled: $soundOn/" "$TARGET/services/Chrono.qml"
+echo "  ok:   finish sound $([ "$MUTE" -eq 1 ] && echo off || echo on)"
+
+# Notification icons. Named *-symbolic so Caelestia tints them with your scheme.
+mkdir -p "$ICONS_DIR"
+cp "$SCRIPT_DIR"/assets/icons/caelestia-clock-*-symbolic.svg "$ICONS_DIR/"
+if command -v gtk-update-icon-cache >/dev/null && [ -f "$ICONS_DIR/../../icon-theme.cache" ]; then
+    gtk-update-icon-cache -f -t -q "$ICONS_DIR/../.." || true
+fi
+echo "  ok:   notification icons"
 
 sed -i "s/readonly property string countryOverride: \"[A-Z]*\"/readonly property string countryOverride: \"$COUNTRY\"/" "$TARGET/services/Holidays.qml"
 sed -i "s/readonly property int refreshDays: [0-9]*/readonly property int refreshDays: $REFRESH_DAYS/" "$TARGET/services/Holidays.qml"

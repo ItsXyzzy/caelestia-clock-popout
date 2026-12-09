@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Caelestia.I18n
 import qs.utils
+import "ChronoLines.js" as Lines
 
 // Timer and stopwatch state for the clock popout. It lives here rather than in the
 // popout so closing the popout doesn't stop anything. Both store wall-clock
@@ -45,6 +46,19 @@ Singleton {
     property int pomoRounds: 4
     property bool pomoAutoStart: true
 
+    // The flavour line for the current phase (see ChronoLines.js).
+    property string pomoLine: ""
+    // One shuffled bag per kind, drawn from in order so lines don't repeat until
+    // the whole list has been seen.
+    property var lineBags: ({})
+
+    // Finish sound. The installer's --mute turns it off.
+    readonly property bool soundEnabled: true
+
+    // First-run hints, hidden for good once you've used the thing they explain.
+    property bool scrollHintSeen: false
+    property bool dayHintSeen: false
+
     readonly property bool pomoBreak: pomoActive && pomoPhase !== "focus"
     readonly property bool pomoWaiting: pomoActive && !timerActive
 
@@ -69,10 +83,41 @@ Singleton {
         save();
     }
 
+    function nextLine(kind: string): string {
+        const source = kind === "short" ? Lines.shortBreak : kind === "long" ? Lines.longBreak : kind === "cycle" ? Lines.cycleDone : Lines.focus;
+        let bag = lineBags[kind];
+        if (!bag || bag.length === 0) {
+            bag = source.slice();
+            for (let i = bag.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [bag[i], bag[j]] = [bag[j], bag[i]];
+            }
+            // Don't start a fresh bag with the line that was just shown.
+            if (bag.length > 1 && bag[bag.length - 1] === pomoLine)
+                [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+        }
+        const line = bag.pop();
+        const bags = Object.assign({}, lineBags);
+        bags[kind] = bag;
+        lineBags = bags;
+        return line ?? "";
+    }
+
+    function markHint(which: string): void {
+        if (which === "scroll" && !scrollHintSeen)
+            scrollHintSeen = true;
+        else if (which === "day" && !dayHintSeen)
+            dayHintSeen = true;
+        else
+            return;
+        save();
+    }
+
     function startPomodoro(): void {
         pomoActive = true;
         pomoPhase = "focus";
         pomoRound = 0;
+        pomoLine = nextLine("focus");
         timerEnd = 0;
         timerPausedLeft = 0;
         timerFinished = false;
@@ -104,10 +149,15 @@ Singleton {
         timerFinished = false;
         timerDuration = pomoLength(pomoPhase);
 
+        // Finishing the last focus round of a cycle gets a congratulations instead.
+        const kind = finished === "focus" && pomoPhase === "long" ? "cycle" : pomoPhase;
+        pomoLine = nextLine(kind);
+
         if (announce) {
             const next = formatShort(timerDuration);
-            const [title, body] = finished === "focus" ? [pomoPhase === "long" ? Tr.tr("Cycle done") : Tr.tr("Focus done"), Tr.tr("Take a %1 break").arg(next)] : [Tr.tr("Break's over"), Tr.tr("Back to focus for %1").arg(next)];
-            Quickshell.execDetached(["notify-send", "-a", "caelestia-shell", "-i", finished === "focus" ? "coffee-symbolic" : "alarm-symbolic", title, body]);
+            const title = kind === "cycle" ? Tr.tr("Cycle complete · %1 break").arg(next) : kind === "focus" ? Tr.tr("Back to focus · %1").arg(next) : Tr.tr("Focus done · %1 break").arg(next);
+            const icon = kind === "cycle" ? "caelestia-clock-cycle-symbolic" : kind === "focus" ? "caelestia-clock-focus-symbolic" : "caelestia-clock-break-symbolic";
+            Quickshell.execDetached(["notify-send", "-a", "caelestia-shell", "-i", icon, title, pomoLine]);
             playSound();
         }
 
@@ -118,6 +168,8 @@ Singleton {
     }
 
     function playSound(): void {
+        if (!soundEnabled)
+            return;
         Quickshell.execDetached(["sh", "-c", "f=/usr/share/sounds/freedesktop/stereo/complete.oga; [ -f \"$f\" ] || exit 0; command -v pw-play >/dev/null && exec pw-play \"$f\"; command -v paplay >/dev/null && exec paplay \"$f\""]);
     }
 
@@ -176,7 +228,7 @@ Singleton {
         timerFinished = true;
         save();
 
-        Quickshell.execDetached(["notify-send", "-a", "caelestia-shell", "-u", "critical", "-i", "alarm-symbolic", Tr.tr("Time's up"), Tr.tr("Your %1 timer has finished").arg(root.formatShort(root.timerDuration))]);
+        Quickshell.execDetached(["notify-send", "-a", "caelestia-shell", "-u", "critical", "-i", "caelestia-clock-timer-symbolic", Tr.tr("Time's up"), Tr.tr("Your %1 timer has finished").arg(root.formatShort(root.timerDuration))]);
         playSound();
     }
 
@@ -283,7 +335,10 @@ Singleton {
             pomoShortMin: root.pomoShortMin,
             pomoLongMin: root.pomoLongMin,
             pomoRounds: root.pomoRounds,
-            pomoAutoStart: root.pomoAutoStart
+            pomoAutoStart: root.pomoAutoStart,
+            pomoLine: root.pomoLine,
+            scrollHintSeen: root.scrollHintSeen,
+            dayHintSeen: root.dayHintSeen
         }))
     }
 
@@ -309,6 +364,9 @@ Singleton {
                 root.pomoLongMin = d.pomoLongMin ?? 15;
                 root.pomoRounds = d.pomoRounds ?? 4;
                 root.pomoAutoStart = d.pomoAutoStart ?? true;
+                root.pomoLine = d.pomoLine ?? "";
+                root.scrollHintSeen = d.scrollHintSeen ?? false;
+                root.dayHintSeen = d.dayHintSeen ?? false;
             } catch (e) {}
         }
     }

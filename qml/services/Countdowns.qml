@@ -32,6 +32,7 @@ Singleton {
         name = name.trim();
         if (!name || dateKey < todayKey)
             return;
+        Chrono.markHint("day");
         items = [...items, {
                 id: Date.now().toString(36),
                 name: name,
