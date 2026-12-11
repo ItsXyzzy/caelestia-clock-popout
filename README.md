@@ -4,6 +4,13 @@ A popout for the bar clock in the [Caelestia](https://github.com/caelestia-dots/
 
 ## What's in it
 
+### Header
+
+- The top of the popout shows today's date with its ordinal (11th, 22nd) and the time in big digits.
+- Double-click the time to add seconds, and double-click again to hide them. It remembers your choice.
+- The chip on the right shows the week number. If the header gets tight, it shortens from "Week 50" to "W50".
+- Tap the chip to swap it for your next countdown. The name wraps onto two lines if it's long, with the days left in a badge beside it. Tap again to go back to the week.
+
 ### Calendar
 
 - The grid only shows the weeks the month actually touches, and starts on your locale's first day of the week.
@@ -11,7 +18,6 @@ A popout for the bar clock in the [Caelestia](https://github.com/caelestia-dots/
 - Scroll or use the arrows to change month. Click the month title to jump back to today.
 - Public holidays for your country get a dot. The country is worked out from your system timezone.
 - Click any day to start a countdown to it. The "Coming up" list underneath shows how many days are left and how far along you are since you added it.
-- Tap the Week chip in the header to swap it for your next countdown.
 
 ### Timer
 
@@ -25,7 +31,8 @@ A popout for the bar clock in the [Caelestia](https://github.com/caelestia-dots/
 - Breaks switch to your tertiary colour, so you can tell which phase you're in at a glance.
 - The next phase can start automatically, and you can skip or stop at any point.
 - It can turn on Do Not Disturb while you focus and turn it off for breaks. It only turns off DND it turned on itself, and if you switch DND off mid-phase it leaves it alone.
-- A stats page shows your day streak, today's sessions, your best streak, totals, and the last seven days as a chart.
+- The stats page opens from the chart button that slides out beside the Focus tab. It shows your day streak, today's sessions, your best streak, totals, and the last seven days as a chart.
+- The speaker button next to it mutes the ding for Focus phases. You still get the notifications, and the plain timer keeps its sound (install with `--mute` to silence everything).
 - Each phase comes with a short line of encouragement, shuffled so they don't repeat for a while, and finishing a full cycle gets a proper congratulations. The lines live in `services/ChronoLines.js` if you want to write your own.
 
 ### World clocks
