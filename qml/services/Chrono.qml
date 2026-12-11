@@ -61,6 +61,9 @@ Singleton {
 
     // Finish sound. The installer's --mute turns it off.
     readonly property bool soundEnabled: true
+    // Focus only: silences the phase-change ding (the notification still shows).
+    // Toggled from the mute button next to the stats button.
+    property bool pomoMuted: false
 
     // First-run hints, hidden for good once you've used the thing they explain.
     property bool scrollHintSeen: false
@@ -319,7 +322,8 @@ Singleton {
             const title = kind === "cycle" ? Tr.tr("Cycle complete · %1 break").arg(next) : kind === "focus" ? Tr.tr("Back to focus · %1").arg(next) : Tr.tr("Focus done · %1 break").arg(next);
             const icon = kind === "cycle" ? "caelestia-clock-cycle-symbolic" : kind === "focus" ? "caelestia-clock-focus-symbolic" : "caelestia-clock-break-symbolic";
             Quickshell.execDetached(["notify-send", "-a", "caelestia-shell", "-i", icon, title, pomoLine]);
-            playSound();
+            if (!pomoMuted)
+                playSound();
         }
 
         if (pomoAutoStart)
@@ -507,6 +511,7 @@ Singleton {
             scrollHintSeen: root.scrollHintSeen,
             dayHintSeen: root.dayHintSeen,
             pomoDnd: root.pomoDnd,
+            pomoMuted: root.pomoMuted,
             chipCountdown: root.chipCountdown,
             headerSeconds: root.headerSeconds,
             dndOwned: root.dndOwned
@@ -539,6 +544,7 @@ Singleton {
                 root.scrollHintSeen = d.scrollHintSeen ?? false;
                 root.dayHintSeen = d.dayHintSeen ?? false;
                 root.pomoDnd = d.pomoDnd ?? true;
+                root.pomoMuted = d.pomoMuted ?? false;
                 root.chipCountdown = d.chipCountdown ?? false;
                 root.headerSeconds = d.headerSeconds ?? false;
                 root.dndOwned = d.dndOwned ?? false;

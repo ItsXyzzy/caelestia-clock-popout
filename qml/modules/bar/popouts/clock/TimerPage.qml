@@ -96,8 +96,8 @@ ColumnLayout {
             property real reveal: root.focusMode ? 1 : 0
 
             Layout.leftMargin: -parent.spacing * (1 - Math.min(1, reveal))
-            implicitWidth: statsButton.implicitWidth * Math.max(0, reveal)
-            implicitHeight: statsButton.implicitHeight
+            implicitWidth: focusTools.implicitWidth * Math.max(0, reveal)
+            implicitHeight: focusTools.implicitHeight
             visible: reveal > 0.001
             // Behind the Focus button, so it really comes out from under it.
             z: -1
@@ -108,19 +108,42 @@ ColumnLayout {
                 }
             }
 
-            IconButton {
-                id: statsButton
+            // Stats and mute, sliding out together.
+            Row {
+                id: focusTools
 
                 x: -(1 - statsSlot.reveal) * implicitWidth
                 anchors.verticalCenter: parent.verticalCenter
-                type: IconButton.Tonal
-                isRound: true
-                icon: "insights"
-                padding: Tokens.padding.small
+                spacing: Tokens.spacing.extraSmall
                 opacity: Math.max(0, Math.min(1, statsSlot.reveal * 2))
                 scale: 0.6 + 0.4 * Math.max(0, Math.min(1.1, statsSlot.reveal))
-                rotation: (1 - statsSlot.reveal) * -90
-                onClicked: root.statsRequested()
+
+                IconButton {
+                    id: statsButton
+
+                    type: IconButton.Tonal
+                    isRound: true
+                    icon: "insights"
+                    padding: Tokens.padding.small
+                    rotation: (1 - statsSlot.reveal) * -90
+                    onClicked: root.statsRequested()
+                }
+
+                // Mutes the phase-change ding. A toggle, so it squares off while muted
+                // and the icon fills, like the other M3 Expressive toggles.
+                IconButton {
+                    type: IconButton.Tonal
+                    isRound: true
+                    isToggle: true
+                    checked: Chrono.pomoMuted
+                    icon: Chrono.pomoMuted ? "volume_off" : "volume_up"
+                    padding: Tokens.padding.small
+                    rotation: (1 - statsSlot.reveal) * -90
+                    onClicked: {
+                        Chrono.pomoMuted = !Chrono.pomoMuted;
+                        Chrono.save();
+                    }
+                }
             }
         }
     }

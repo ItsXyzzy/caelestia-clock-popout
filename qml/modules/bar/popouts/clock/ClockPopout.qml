@@ -358,6 +358,8 @@ Item {
             // Week number, or tap it for your next countdown. The faces roll past each
             // other like the digits do, the chip stretches to fit, and it remembers which
             // one you left it on. With no countdowns it just gives a little shrug.
+            // A long countdown name wraps onto a second line (the chip grows to fit),
+            // and when the header is tight the week shortens to "W50".
             //
             // It's a toggle, so it changes shape with its state: fully round on the week,
             // squarer on the countdown, squarer still while pressed. The days left sit in
@@ -370,9 +372,13 @@ Item {
                 readonly property int daysLeft: next ? Countdowns.daysUntil(next.date) : 0
                 readonly property bool today: showCountdown && daysLeft === 0
                 readonly property real inset: Tokens.padding.extraSmall
-                readonly property real weekWidth: weekLabel.implicitWidth + Tokens.padding.medium * 2
+                readonly property int week: calendar.isoWeek(Time.date)
+                readonly property real weekWidth: weekMetrics.advanceWidth + Tokens.padding.medium * 2
+                readonly property real compactWeekWidth: shortWeekMetrics.advanceWidth + Tokens.padding.medium * 2
+                readonly property bool compactWeek: width < weekWidth - 0.5
+                readonly property real lineHeight: weekLabel.implicitHeight + Tokens.padding.small * 2
                 // Everything on the countdown face except the name.
-                readonly property real cdFixed: Tokens.padding.small + cdIcon.implicitWidth + Tokens.spacing.small * 2 + cdBadge.implicitWidth + inset
+                readonly property real cdFixed: Tokens.padding.medium + Tokens.spacing.small + cdBadge.implicitWidth + inset
                 // The chip asks for its natural width but may shrink (the date column
                 // can't), so a long countdown name is cut to whatever width it gets
                 // instead of pushing the popout wider.
@@ -384,9 +390,10 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredWidth: naturalWidth
                 Layout.maximumWidth: naturalWidth
-                Layout.minimumWidth: weekWidth
+                Layout.minimumWidth: compactWeekWidth
                 implicitWidth: naturalWidth
-                implicitHeight: weekLabel.implicitHeight + Tokens.padding.small * 2
+                // One line for the week; one or two for a countdown, growing with the face.
+                implicitHeight: lineHeight + (Math.max(lineHeight, cdName.implicitHeight + Tokens.padding.small * 2) - lineHeight) * f
                 radius: chipArea.pressed ? Tokens.rounding.small : showCountdown ? Tokens.rounding.medium : height / 2
                 color: showCountdown ? Colours.palette.m3primaryContainer : Colours.palette.m3tertiaryContainer
                 clip: true
@@ -436,13 +443,27 @@ Item {
                     }
                 }
 
+                TextMetrics {
+                    id: weekMetrics
+
+                    font: weekLabel.font
+                    text: Tr.tr("Week %1").arg(chip.week)
+                }
+
+                TextMetrics {
+                    id: shortWeekMetrics
+
+                    font: weekLabel.font
+                    text: Tr.tr("W%1").arg(chip.week)
+                }
+
                 StyledText {
                     id: weekLabel
 
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: (parent.height - height) / 2 - chip.face * parent.height
                     opacity: 1 - chip.f
-                    text: Tr.tr("Week %1").arg(calendar.isoWeek(Time.date))
+                    text: chip.compactWeek ? shortWeekMetrics.text : weekMetrics.text
                     color: Colours.palette.m3onTertiaryContainer
                     font: Tokens.font.label.builders.large.weight(Font.Bold).build()
                 }
@@ -455,21 +476,14 @@ Item {
                     y: (1 - chip.face) * parent.height
                     opacity: chip.f
 
-                    MaterialIcon {
-                        id: cdIcon
-
-                        x: Tokens.padding.small
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: chip.today ? "celebration" : "event"
-                        fill: 1
-                        color: Colours.palette.m3onPrimaryContainer
-                        fontStyle: Tokens.font.icon.small
-                    }
-
                     StyledText {
-                        x: cdIcon.x + cdIcon.implicitWidth + Tokens.spacing.small
+                        id: cdName
+
+                        x: Tokens.padding.medium
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(nameMetrics.advanceWidth + 1, chip.maxText)
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
                         elide: Text.ElideRight
                         text: chip.next?.name ?? ""
                         color: Colours.palette.m3onPrimaryContainer
@@ -488,11 +502,14 @@ Item {
                     StyledRect {
                         id: cdBadge
 
+                        // Sits in the top-right corner at one line's height, so it stays a
+                        // compact badge when the name wraps.
                         anchors.right: parent.right
                         anchors.rightMargin: chip.inset
-                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.top: parent.top
+                        anchors.topMargin: chip.inset
                         implicitWidth: Math.max(implicitHeight, cdDays.implicitWidth + Tokens.padding.small * 2)
-                        implicitHeight: chip.height - chip.inset * 2
+                        implicitHeight: chip.lineHeight - chip.inset * 2
                         radius: Math.max(0, chip.radius - chip.inset)
                         color: chip.today ? Colours.palette.m3tertiary : Colours.palette.m3primary
 
