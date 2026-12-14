@@ -87,35 +87,68 @@ Hover the clock on the bar to open the popout. It has four tabs: Calendar, Timer
 
 ![The clock popout on the desktop](screenshots/calendar.png)
 
-<table>
-  <tr>
-    <td align="center"><img src="screenshots/timer-running.png" width="280" alt="Timer running"></td>
-    <td align="center"><img src="screenshots/focus-running.png" width="280" alt="Focus session running"></td>
-    <td align="center"><img src="screenshots/bar-finished.png" width="58" alt="Bar clock when a timer finishes"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Timer running. The bar clock drains with it</sub></td>
-    <td align="center"><sub>Focus session, with rounds on the bar</sub></td>
-    <td align="center"><sub>Finished</sub></td>
-  </tr>
-</table>
+### Calendar
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/countdown.png" width="300" alt="Adding a countdown"></td>
-    <td align="center"><img src="screenshots/focus.png" width="300" alt="Focus setup"></td>
+    <td align="center"><img src="screenshots/calendar-upcoming.png" width="300" alt="Calendar with countdowns coming up"></td>
+    <td align="center"><img src="screenshots/countdown.png" width="300" alt="Naming a countdown"></td>
   </tr>
   <tr>
+    <td align="center"><sub>Coming up, with seconds on in the header</sub></td>
     <td align="center"><sub>Click a day to start a countdown</sub></td>
-    <td align="center"><sub>Pomodoro lengths and auto-start</sub></td>
+  </tr>
+</table>
+
+### Timer
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/timer-set.png" width="240" alt="Timer set to 10 minutes"></td>
+    <td align="center"><img src="screenshots/timer-running.png" width="240" alt="Timer running"></td>
+    <td align="center"><img src="screenshots/timer-finished.png" width="240" alt="Timer finished"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Set by preset or by scrolling the dial</sub></td>
+    <td align="center"><sub>Running. The bar clock drains with it</sub></td>
+    <td align="center"><sub>Time's up, on the bar too</sub></td>
+  </tr>
+</table>
+
+### Focus
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/focus.png" width="200" alt="Focus setup"></td>
+    <td align="center"><img src="screenshots/focus-running.png" width="200" alt="Focus session running"></td>
+    <td align="center"><img src="screenshots/focus-break.png" width="200" alt="Short break running"></td>
+    <td align="center"><img src="screenshots/stats.png" width="200" alt="Focus stats"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Lengths, DND and auto-start</sub></td>
+    <td align="center"><sub>Focus, with rounds on the bar</sub></td>
+    <td align="center"><sub>Breaks switch to tertiary</sub></td>
+    <td align="center"><sub>Stats</sub></td>
+  </tr>
+</table>
+
+### Stopwatch and world clocks
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/stopwatch-running.png" width="300" alt="Stopwatch running"></td>
+    <td align="center"><img src="screenshots/world.png" width="300" alt="World clocks"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Stopwatch, on the bar in secondary</sub></td>
+    <td align="center"><sub>World clocks and the daylight ribbon</sub></td>
   </tr>
 </table>
 
 <details>
-<summary>More: timer and stopwatch on the full desktop</summary>
+<summary>More: the bar clock when a timer finishes</summary>
 
-![Timer](screenshots/timer.png)
-![Stopwatch](screenshots/stopwatch.png)
+<img src="screenshots/bar-finished.png" width="58" alt="Bar clock when a timer finishes">
 
 </details>
 
