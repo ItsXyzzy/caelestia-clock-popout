@@ -7,8 +7,8 @@ import Caelestia
 import qs.utils
 
 // Public holidays for the calendar, from date.nager.at (free, no key). The country
-// comes from the system timezone picked at install (Europe/Dublin -> IE), which is
-// more reliable than the language setting, since lots of people run en_US anywhere.
+// is worked out from the system timezone each time the shell starts (Europe/Dublin -> IE),
+// which is more reliable than the language setting, since lots of people run en_US anywhere.
 // The locale's region is the fallback.
 //
 // Cache: only last year, this year and next year are kept in the state file; other

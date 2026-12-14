@@ -11,11 +11,12 @@ import qs.services
 Item {
     id: root
 
-    // 0 calendar, 1 timer, 2 stopwatch. Opens on whatever is running.
+    // 0 calendar, 1 timer, 2 stopwatch, 3 world clocks. Opens on whatever is running.
     property int page: Chrono.timerActive || Chrono.timerFinished || Chrono.pomoActive ? 1 : Chrono.swRunning ? 2 : 0
     // Which way the last tab change went, so the indicator and pages move the right way.
     property int direction: 1
-    // Read here because Tokens needs an Item (for its screen) and Translate isn't one.
+    // Tokens only works inside an Item (it needs to know the screen), and Translate isn't
+    // an Item, so the value is read here and passed down.
     readonly property real slideDistance: Tokens.padding.extraLarge * 2
 
     // A fixed width keeps the layouts from fighting over it. The calendar cells are
@@ -130,7 +131,8 @@ Item {
         anchors.right: parent.right
         spacing: Tokens.spacing.large
 
-        // Header: a date badge that ticks round once a minute, like a second hand.
+        // Header: a date badge that turns one full circle a minute, ticking forward every
+        // second like a second hand.
         RowLayout {
             id: headerRow
 
@@ -272,9 +274,9 @@ Item {
                         id: clockHover
                     }
 
-                    // Hover state layer (8% of the content colour), so the double-click
-                    // has something to say it's there. Bleeds past the digits instead of
-                    // pushing the layout around.
+                    // A faint hover highlight (8% of the text colour), the only hint that the
+                    // time can be double-clicked. It bleeds past the digits so it doesn't
+                    // change the layout.
                     StyledRect {
                         anchors.fill: parent
                         anchors.leftMargin: -Tokens.padding.small
@@ -596,7 +598,8 @@ Item {
                         readonly property bool busy: (index === 1 && (Chrono.timerRunning || Chrono.timerFinished || Chrono.pomoActive)) || (index === 2 && Chrono.swRunning)
 
                         readonly property real hPad: Tokens.padding.large
-                        // Read here: Tokens needs an Item, and Translate isn't one.
+                        // Read here and passed down: Tokens only works inside an Item, and
+                        // Translate isn't one.
                         readonly property real nudge: Tokens.padding.medium
                         readonly property real compactWidth: tabIcon.implicitWidth + hPad * 2
                         readonly property real expandedWidth: compactWidth + Tokens.spacing.small + labelMetrics.advanceWidth

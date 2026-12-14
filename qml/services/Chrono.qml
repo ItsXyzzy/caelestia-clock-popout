@@ -201,7 +201,8 @@ Singleton {
     // ---- Opening the popout from a shortcut ----
     // The drawers window on the active screen listens for openRequested (a small
     // ContentWindow.qml patch), opens the popout at the bar clock and pins it: it then
-    // stays until you press Escape, click outside, or hover something else on the bar.
+    // stays until you press Escape, click outside, or press the same shortcut again.
+    // Hovering the bar while it's pinned doesn't move or close it.
     property bool popoutPinned: false
     // Page the popout is showing, so pressing the same shortcut again closes it.
     property int popoutPage: -1
@@ -256,7 +257,8 @@ Singleton {
         onPressed: root.openPage(3, false)
     }
 
-    // Bind in Hyprland, e.g.  bind = SUPER, P, global, caelestia:focusToggle
+    // Bind in ~/.config/caelestia/hypr-user.lua, e.g.
+    // hl.bind("CTRL + SUPER + P", hl.dsp.global("caelestia:focusToggle")). The README lists them all.
     CustomShortcut {
         name: "focusToggle"
         description: "Start a focus session, or pause/resume the current one"

@@ -85,7 +85,8 @@ ColumnLayout {
         onTriggered: nameInput.forceActiveFocus()
     }
 
-    // "Coming up": your countdowns (up to three) plus one holiday, in date order.
+    // "Coming up": your next three countdowns plus one holiday (the hovered one, or else
+    // the next), in date order.
     readonly property var upcomingRows: {
         const rows = Countdowns.upcoming.slice(0, 3).map(c => ({
                     kind: "countdown",
@@ -117,7 +118,7 @@ ColumnLayout {
                 name: hov,
                 hovered: true
             };
-        void Holidays.byDate; // re-run when the cache fills
+        void Holidays.byDate; // reading it makes this re-run once holidays have loaded
         void todayKey;
         return Holidays.next();
     }
