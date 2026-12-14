@@ -1,5 +1,6 @@
 # Caelestia Clock Popout
 
+![The clock popout on the desktop](screenshots/calendar.png)
 A popout for the bar clock in the [Caelestia](https://github.com/caelestia-dots/shell) shell, with a calendar, timer, stopwatch, Pomodoro and world clocks, built in Material 3 Expressive. While a timer runs, the bar clock turns into the countdown itself.
 
 ## What's in it
