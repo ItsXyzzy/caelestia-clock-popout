@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 
@@ -13,7 +14,7 @@ Row {
 
     property string text
     property font font
-    property color colour: Colours.palette.m3onSurface
+    property color colour: Colours.palette.onSurface
     property bool animate
 
     property string prevText

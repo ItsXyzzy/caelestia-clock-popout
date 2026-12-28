@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -85,8 +86,8 @@ ColumnLayout {
             anchors.fill: parent
             value: (root.elapsed % 60000) / 60000
             strokeWidth: Tokens.padding.small
-            fgColour: Chrono.swRunning ? Colours.palette.m3tertiary : Colours.palette.m3outline
-            bgColour: Colours.palette.m3tertiaryContainer
+            fgColour: Chrono.swRunning ? Colours.palette.tertiary : Colours.palette.outline
+            bgColour: Colours.palette.tertiaryContainer
             wavy: Chrono.swRunning
             hasEndIndicator: false
         }
@@ -103,7 +104,7 @@ ColumnLayout {
                     animate: true
                     text: root.text.slice(0, root.dot)
                     font: Tokens.font.clock.size(root.elapsed >= 3600000 ? 26 : 34).weight(Font.Bold).build()
-                    colour: Chrono.swStarted && !Chrono.swRunning ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onSurface
+                    colour: Chrono.swStarted && !Chrono.swRunning ? Colours.palette.onSurfaceVariant : Colours.palette.onSurface
                 }
 
                 Digits {
@@ -111,14 +112,14 @@ ColumnLayout {
 
                     text: root.text.slice(root.dot)
                     font: Tokens.font.clock.size(20).weight(Font.Medium).build()
-                    colour: Colours.palette.m3tertiary
+                    colour: Colours.palette.tertiary
                 }
             }
 
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
                 text: Chrono.laps.length > 0 ? Tr.tr("Lap %1  %2").arg(Chrono.laps.length + 1).arg(Chrono.formatStopwatch(root.elapsed - root.lapStart)) : Chrono.swStarted && !Chrono.swRunning ? Tr.tr("Paused") : Tr.tr("Ready")
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.small
             }
         }
@@ -162,7 +163,7 @@ ColumnLayout {
         implicitHeight: root.splits.length > 0 ? Math.min(root.splits.length, 4) * lapRowHeight + Tokens.padding.small * 2 : 0
         clip: true
         radius: Tokens.rounding.large
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
 
         Behavior on implicitHeight {
             Anim {
@@ -189,7 +190,7 @@ ColumnLayout {
 
                 required property var modelData
                 required property int index
-                readonly property color accent: modelData.fastest ? Colours.palette.m3success : modelData.slowest ? Colours.palette.m3error : Colours.palette.m3onSurface
+                readonly property color accent: modelData.fastest ? Colours.palette.success : modelData.slowest ? Colours.palette.error : Colours.palette.onSurface
 
                 width: ListView.view.width
                 height: lapCard.lapRowHeight
@@ -233,7 +234,7 @@ ColumnLayout {
 
                     anchors.fill: parent
                     radius: Tokens.rounding.full
-                    color: Colours.palette.m3tertiaryContainer
+                    color: Colours.palette.tertiaryContainer
                     opacity: 0
                 }
 
@@ -248,7 +249,7 @@ ColumnLayout {
                         Layout.leftMargin: Tokens.padding.medium
                         Layout.preferredWidth: lapMetrics.width * 6
                         text: Tr.tr("Lap %1").arg(lapRow.modelData.n)
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.medium
                     }
 
@@ -270,7 +271,7 @@ ColumnLayout {
                         Layout.rightMargin: Tokens.padding.medium
                         text: Chrono.formatStopwatch(lapRow.modelData.total)
                         font: Tokens.font.body.medium
-                        colour: Colours.palette.m3onSurfaceVariant
+                        colour: Colours.palette.onSurfaceVariant
                     }
                 }
             }

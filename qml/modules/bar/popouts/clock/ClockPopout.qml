@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import M3Shapes
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.services
 
@@ -184,7 +185,7 @@ Item {
                         anchors.centerIn: parent
                         implicitSize: badge.size
                         shape: badgeArea.pressed ? MaterialShape.Sunny : badgeArea.containsMouse ? MaterialShape.SoftBurst : MaterialShape.Cookie12Sided
-                        color: Colours.palette.m3primaryContainer
+                        color: Colours.palette.primaryContainer
                         animationEasing: Tokens.anim.expressiveDefaultSpatial
                         animationDuration: Tokens.anim.durations.expressiveDefaultSpatial
                     }
@@ -200,7 +201,7 @@ Item {
 
                         animate: true
                         text: Time.format("d")
-                        color: Colours.palette.m3onPrimaryContainer
+                        color: Colours.palette.onPrimaryContainer
                         font: Tokens.font.title.builders.large.weight(Font.Bold).build()
                     }
 
@@ -220,7 +221,7 @@ Item {
                                 return "th";
                             return ["th", "st", "nd", "rd"][day % 10] ?? "th";
                         }
-                        color: Colours.palette.m3onPrimaryContainer
+                        color: Colours.palette.onPrimaryContainer
                         font: Tokens.font.label.builders.medium.weight(Font.Bold).build()
                     }
                 }
@@ -282,7 +283,7 @@ Item {
                         anchors.leftMargin: -Tokens.padding.small
                         anchors.rightMargin: -Tokens.padding.small
                         radius: Tokens.rounding.full
-                        color: Qt.alpha(Colours.palette.m3tertiary, clockHover.hovered ? 0.08 : 0)
+                        color: Qt.alpha(Colours.palette.tertiary, clockHover.hovered ? 0.08 : 0)
                     }
 
                     Row {
@@ -298,7 +299,7 @@ Item {
                             animate: true
                             text: Time.format(Units.twelveHourClock ? "h:mm" : "HH:mm")
                             font: Tokens.font.clock.size(34).weight(Font.Bold).build()
-                            colour: Colours.palette.m3tertiary
+                            colour: Colours.palette.tertiary
                         }
 
                         // Seconds chip: opens sideways on a spring.
@@ -316,7 +317,7 @@ Item {
                                 implicitWidth: secDigits.implicitWidth + Tokens.padding.small * 2
                                 implicitHeight: secDigits.implicitHeight + Tokens.padding.extraSmall
                                 radius: Tokens.rounding.full
-                                color: Colours.palette.m3tertiaryContainer
+                                color: Colours.palette.tertiaryContainer
                                 opacity: headClock.sf
                                 scale: 0.6 + 0.4 * headClock.sf
 
@@ -327,7 +328,7 @@ Item {
                                     animate: Chrono.headerSeconds
                                     text: Time.format("ss")
                                     font: Tokens.font.clock.size(16).weight(Font.Bold).build()
-                                    colour: Colours.palette.m3onTertiaryContainer
+                                    colour: Colours.palette.onTertiaryContainer
                                 }
                             }
                         }
@@ -337,7 +338,7 @@ Item {
                             leftPadding: Tokens.spacing.extraSmall
                             visible: Units.twelveHourClock
                             text: Time.amPmStr.toLowerCase()
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             font: Tokens.font.label.builders.large.weight(Font.Bold).build()
                         }
                     }
@@ -345,14 +346,14 @@ Item {
 
                 StyledText {
                     text: Time.format("dddd")
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     // Emphasized title: same size, heavier.
                     font: Tokens.font.title.builders.medium.weight(Font.Bold).build()
                 }
 
                 StyledText {
                     text: Time.format("MMMM yyyy")
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.medium
                 }
             }
@@ -397,7 +398,7 @@ Item {
                 // One line for the week; one or two for a countdown, growing with the face.
                 implicitHeight: lineHeight + (Math.max(lineHeight, cdName.implicitHeight + Tokens.padding.small * 2) - lineHeight) * f
                 radius: chipArea.pressed ? Tokens.rounding.small : showCountdown ? Tokens.rounding.medium : height / 2
-                color: showCountdown ? Colours.palette.m3primaryContainer : Colours.palette.m3tertiaryContainer
+                color: showCountdown ? Colours.palette.primaryContainer : Colours.palette.tertiaryContainer
                 clip: true
 
                 Behavior on face {
@@ -433,7 +434,7 @@ Item {
                     id: chipArea
 
                     radius: chip.radius
-                    color: chip.showCountdown ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onTertiaryContainer
+                    color: chip.showCountdown ? Colours.palette.onPrimaryContainer : Colours.palette.onTertiaryContainer
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         if (!chip.next) {
@@ -466,7 +467,7 @@ Item {
                     y: (parent.height - height) / 2 - chip.face * parent.height
                     opacity: 1 - chip.f
                     text: chip.compactWeek ? shortWeekMetrics.text : weekMetrics.text
-                    color: Colours.palette.m3onTertiaryContainer
+                    color: Colours.palette.onTertiaryContainer
                     font: Tokens.font.label.builders.large.weight(Font.Bold).build()
                 }
 
@@ -488,7 +489,7 @@ Item {
                         maximumLineCount: 2
                         elide: Text.ElideRight
                         text: chip.next?.name ?? ""
-                        color: Colours.palette.m3onPrimaryContainer
+                        color: Colours.palette.onPrimaryContainer
                         font: Tokens.font.label.large
 
                         TextMetrics {
@@ -513,14 +514,14 @@ Item {
                         implicitWidth: Math.max(implicitHeight, cdDays.implicitWidth + Tokens.padding.small * 2)
                         implicitHeight: chip.lineHeight - chip.inset * 2
                         radius: Math.max(0, chip.radius - chip.inset)
-                        color: chip.today ? Colours.palette.m3tertiary : Colours.palette.m3primary
+                        color: chip.today ? Colours.palette.tertiary : Colours.palette.primary
 
                         StyledText {
                             id: cdDays
 
                             anchors.centerIn: parent
                             text: !chip.next ? "" : chip.daysLeft === 0 ? Tr.tr("Today") : chip.daysLeft === 1 ? Tr.tr("1 day") : Tr.tr("%1d").arg(chip.daysLeft)
-                            color: chip.today ? Colours.palette.m3onTertiary : Colours.palette.m3onPrimary
+                            color: chip.today ? Colours.palette.onTertiary : Colours.palette.onPrimary
                             font: Tokens.font.label.builders.large.weight(Font.Bold).build()
                         }
                     }
@@ -548,7 +549,7 @@ Item {
             implicitWidth: tabRow.implicitWidth + pad * 2
             implicitHeight: tabRow.implicitHeight + pad * 2
             radius: Tokens.rounding.full
-            color: Colours.tPalette.m3surfaceContainerHigh
+            color: Colours.tPalette.surfaceContainerHigh
 
             StyledRect {
                 id: indicator
@@ -561,7 +562,7 @@ Item {
                 width: trailingEdge - leadingEdge
                 height: tabRow.height
                 radius: Tokens.rounding.full
-                color: Colours.palette.m3secondaryContainer
+                color: Colours.palette.secondaryContainer
 
                 Behavior on leadingEdge {
                     Anim {
@@ -630,7 +631,7 @@ Item {
 
                         StateLayer {
                             radius: Tokens.rounding.full
-                            color: tab.selected ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                            color: tab.selected ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                             onClicked: root.select(tab.index)
                         }
 
@@ -641,7 +642,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: tab.modelData.icon
                             fill: tab.selected ? 1 : 0
-                            color: tab.selected ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                            color: tab.selected ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                             fontStyle: Tokens.font.icon.small
 
                             Behavior on fill {
@@ -667,7 +668,7 @@ Item {
                                 implicitWidth: 6
                                 implicitHeight: 6
                                 radius: Tokens.rounding.full
-                                color: Chrono.timerFinished && tab.index === 1 ? Colours.palette.m3error : Colours.palette.m3primary
+                                color: Chrono.timerFinished && tab.index === 1 ? Colours.palette.error : Colours.palette.primary
                                 scale: tab.busy && !tab.selected ? 1 : 0
                                 opacity: scale > 0 ? 1 : 0
 
@@ -685,7 +686,7 @@ Item {
                             x: tabIcon.x + tabIcon.implicitWidth + Tokens.spacing.small
                             anchors.verticalCenter: parent.verticalCenter
                             text: tab.modelData.label
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                             font: Tokens.font.label.builders.large.weight(Font.Bold).build()
                             opacity: Math.max(0, Math.min(1, tab.reveal * 1.5 - 0.5))
                             // Slides in from under the icon as the tab opens.

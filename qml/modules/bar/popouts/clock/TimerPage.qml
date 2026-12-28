@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import M3Shapes
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -25,9 +26,9 @@ ColumnLayout {
     readonly property bool plainBusy: !Chrono.pomoActive && !idle
 
     // Dial colours: primary normally, tertiary during Pomodoro breaks.
-    readonly property color accent: Chrono.pomoBreak ? Colours.palette.m3tertiary : Colours.palette.m3primary
-    readonly property color accentContainer: Chrono.pomoBreak ? Colours.palette.m3tertiaryContainer : Colours.palette.m3primaryContainer
-    readonly property color textOnAccent: Chrono.pomoBreak ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3onPrimaryContainer
+    readonly property color accent: Chrono.pomoBreak ? Colours.palette.tertiary : Colours.palette.primary
+    readonly property color accentContainer: Chrono.pomoBreak ? Colours.palette.tertiaryContainer : Colours.palette.primaryContainer
+    readonly property color textOnAccent: Chrono.pomoBreak ? Colours.palette.onTertiaryContainer : Colours.palette.onPrimaryContainer
 
     // The stats page lives in the popout, which listens for this.
     signal statsRequested
@@ -80,8 +81,8 @@ ColumnLayout {
                 type: IconTextButton.Tonal
                 internalChecked: picked
                 isRound: true
-                activeColour: Colours.palette.m3secondary
-                activeOnColour: Colours.palette.m3onSecondary
+                activeColour: Colours.palette.secondary
+                activeOnColour: Colours.palette.onSecondary
                 disabled: index === 0 ? Chrono.pomoActive : root.plainBusy
                 onClicked: root.mode = index
             }
@@ -221,8 +222,8 @@ ColumnLayout {
                 return Chrono.timerActive ? Chrono.timerLeft / Chrono.timerDuration : 1;
             }
             strokeWidth: Tokens.padding.small
-            fgColour: Chrono.timerFinished ? Colours.palette.m3error : Chrono.timerPaused ? Colours.palette.m3outline : root.accent
-            bgColour: Chrono.timerFinished ? Colours.palette.m3errorContainer : Colours.palette.m3secondaryContainer
+            fgColour: Chrono.timerFinished ? Colours.palette.error : Chrono.timerPaused ? Colours.palette.outline : root.accent
+            bgColour: Chrono.timerFinished ? Colours.palette.errorContainer : Colours.palette.secondaryContainer
             wavy: Chrono.timerRunning
             wavePaused: !root.visible || !root.settled
 
@@ -264,7 +265,7 @@ ColumnLayout {
                 // if the digits would otherwise poke past the shape's scallops.
                 implicitSize: Math.min((ring.arcRadius - ring.thickness / 2) * 2, Math.max((ring.arcRadius - ring.thickness / 2 - Tokens.padding.small) * 2, faceText.implicitWidth + Tokens.padding.large * 2))
                 shape: Chrono.timerFinished ? MaterialShape.SoftBurst : Chrono.timerRunning ? MaterialShape.Cookie9Sided : Chrono.timerPaused ? MaterialShape.Cookie4Sided : MaterialShape.Circle
-                color: Chrono.timerFinished ? Colours.palette.m3errorContainer : Chrono.timerRunning ? root.accentContainer : Colours.tPalette.m3surfaceContainerHigh
+                color: Chrono.timerFinished ? Colours.palette.errorContainer : Chrono.timerRunning ? root.accentContainer : Colours.tPalette.surfaceContainerHigh
                 animationEasing: Tokens.anim.expressiveDefaultSpatial
                 animationDuration: Tokens.anim.durations.expressiveDefaultSpatial
 
@@ -285,7 +286,7 @@ ColumnLayout {
                 animate: true
                 text: Chrono.formatTimer(Chrono.timerFinished ? 0 : root.focusMode && !Chrono.pomoActive ? Chrono.pomoLength("focus") : Chrono.timerLeft)
                 font: Tokens.font.clock.size(Chrono.timerLeft >= 3600000 ? 30 : 38).weight(Font.Bold).build()
-                colour: Chrono.timerFinished ? Colours.palette.m3onErrorContainer : Chrono.timerRunning ? root.textOnAccent : Colours.palette.m3onSurface
+                colour: Chrono.timerFinished ? Colours.palette.onErrorContainer : Chrono.timerRunning ? root.textOnAccent : Colours.palette.onSurface
             }
 
             StyledText {
@@ -309,7 +310,7 @@ ColumnLayout {
                     // Explains the split scroll until you've used it once.
                     return Chrono.scrollHintSeen ? Tr.tr("Ready") : Tr.tr("Scroll minutes or seconds");
                 }
-                color: Chrono.timerFinished ? Colours.palette.m3onErrorContainer : Chrono.timerRunning ? root.textOnAccent : Colours.palette.m3onSurfaceVariant
+                color: Chrono.timerFinished ? Colours.palette.onErrorContainer : Chrono.timerRunning ? root.textOnAccent : Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.small
             }
         }
@@ -365,8 +366,8 @@ ColumnLayout {
                 type: TextButton.Tonal
                 internalChecked: picked
                 isRound: true
-                activeColour: Colours.palette.m3primary
-                activeOnColour: Colours.palette.m3onPrimary
+                activeColour: Colours.palette.primary
+                activeOnColour: Colours.palette.onPrimary
                 font: picked ? Tokens.font.label.builders.large.weight(Font.Bold).build() : Tokens.font.label.large
                 horizontalPadding: Tokens.padding.medium
                 verticalPadding: Tokens.padding.small
@@ -449,7 +450,7 @@ ColumnLayout {
                 implicitWidth: current ? Tokens.padding.large * 3 : Tokens.padding.large * 1.5
                 implicitHeight: Tokens.padding.small
                 radius: Tokens.rounding.full
-                color: done ? Colours.palette.m3primary : current ? Colours.palette.m3primaryContainer : Colours.tPalette.m3surfaceContainerHighest
+                color: done ? Colours.palette.primary : current ? Colours.palette.primaryContainer : Colours.tPalette.surfaceContainerHighest
 
                 Behavior on implicitWidth {
                     Anim {
@@ -470,7 +471,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         animate: true
         text: Chrono.pomoLine
-        color: Chrono.pomoBreak ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+        color: Chrono.pomoBreak ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant
         font: Tokens.font.body.medium
     }
 
@@ -481,7 +482,7 @@ ColumnLayout {
 
         StyledText {
             text: Tr.tr("Do Not Disturb while focusing")
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.body.small
         }
 
@@ -501,7 +502,7 @@ ColumnLayout {
 
         StyledText {
             text: Tr.tr("Start the next phase automatically")
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.body.small
         }
 
@@ -560,7 +561,7 @@ ColumnLayout {
         implicitWidth: Math.max(chipCol.implicitWidth, Tokens.padding.large * 4) + Tokens.padding.medium * 2
         implicitHeight: chipCol.implicitHeight + Tokens.padding.small * 2
         radius: Tokens.rounding.large
-        color: Colours.palette.m3secondaryContainer
+        color: Colours.palette.secondaryContainer
 
         ColumnLayout {
             id: chipCol
@@ -573,13 +574,13 @@ ColumnLayout {
                 animate: true
                 text: Tr.tr("%1m").arg(chip.minutes)
                 font: Tokens.font.title.builders.small.weight(Font.Bold).build()
-                colour: Colours.palette.m3onSecondaryContainer
+                colour: Colours.palette.onSecondaryContainer
             }
 
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
                 text: chip.label
-                color: Colours.palette.m3onSecondaryContainer
+                color: Colours.palette.onSecondaryContainer
                 font: Tokens.font.label.small
             }
         }

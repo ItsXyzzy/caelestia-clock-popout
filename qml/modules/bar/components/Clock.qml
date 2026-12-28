@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import "../popouts/clock"
@@ -110,7 +111,7 @@ StyledRect {
     readonly property real compartmentH: countText.implicitHeight + Tokens.padding.large * 2
 
     // In the countdown the real time sits straight on the track, below the fill.
-    readonly property color colour: countdown ? glass.trackTextColour : Colours.palette.m3tertiary
+    readonly property color colour: countdown ? glass.trackTextColour : Colours.palette.tertiary
     readonly property int padding: Config.bar.clock.background ? Tokens.padding.medium : Tokens.padding.extraSmall
     readonly property var baseFont: Tokens.font.body.builders.small.scale(1.1)
     readonly property var font: Tokens.font.body.builders.small.scale(1.1 - 0.25 * mc)
@@ -130,7 +131,7 @@ StyledRect {
     implicitHeight: mix(padding, compartmentH + inset + chipPadding, m) + layout.implicitHeight + mix(padding, inset + chipPadding, mc)
 
     // The pill itself becomes the track.
-    color: countdown ? glass.trackColour : Qt.alpha(Colours.tPalette.m3surfaceContainer, Config.bar.clock.background ? Colours.tPalette.m3surfaceContainer.a : 0)
+    color: countdown ? glass.trackColour : Qt.alpha(Colours.tPalette.surfaceContainer, Config.bar.clock.background ? Colours.tPalette.surfaceContainer.a : 0)
     radius: Tokens.rounding.full
 
     Behavior on morph {
@@ -166,10 +167,10 @@ StyledRect {
 
         // Pomodoro breaks swap primary for tertiary, so the phase reads from the bar alone.
         // The stopwatch uses secondary, so it never gets mistaken for a timer.
-        readonly property color fillColour: Chrono.timerFinished ? Colours.palette.m3error : Chrono.timerPaused || root.swPaused ? Colours.palette.m3outline : Chrono.pomoBreak ? Colours.palette.m3tertiary : root.swMode ? Colours.palette.m3secondary : Colours.palette.m3primary
-        readonly property color fillTextColour: Chrono.timerFinished ? Colours.palette.m3onError : Chrono.timerPaused || root.swPaused ? Colours.palette.m3surface : Chrono.pomoBreak ? Colours.palette.m3onTertiary : root.swMode ? Colours.palette.m3onSecondary : Colours.palette.m3onPrimary
-        readonly property color trackColour: Chrono.timerFinished ? Colours.palette.m3errorContainer : Chrono.pomoBreak ? Colours.palette.m3tertiaryContainer : Colours.palette.m3secondaryContainer
-        readonly property color trackTextColour: Chrono.timerFinished ? Colours.palette.m3onErrorContainer : Chrono.pomoBreak ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3onSecondaryContainer
+        readonly property color fillColour: Chrono.timerFinished ? Colours.palette.error : Chrono.timerPaused || root.swPaused ? Colours.palette.outline : Chrono.pomoBreak ? Colours.palette.tertiary : root.swMode ? Colours.palette.secondary : Colours.palette.primary
+        readonly property color fillTextColour: Chrono.timerFinished ? Colours.palette.onError : Chrono.timerPaused || root.swPaused ? Colours.palette.surface : Chrono.pomoBreak ? Colours.palette.onTertiary : root.swMode ? Colours.palette.onSecondary : Colours.palette.onPrimary
+        readonly property color trackColour: Chrono.timerFinished ? Colours.palette.errorContainer : Chrono.pomoBreak ? Colours.palette.tertiaryContainer : Colours.palette.secondaryContainer
+        readonly property color trackTextColour: Chrono.timerFinished ? Colours.palette.onErrorContainer : Chrono.pomoBreak ? Colours.palette.onTertiaryContainer : Colours.palette.onSecondaryContainer
 
         // Over an hour shows "1h" over minutes, otherwise minutes over seconds.
         readonly property list<string> parts: {
@@ -356,7 +357,7 @@ StyledRect {
                     Layout.topMargin: 4
                     Layout.bottomMargin: Tokens.padding.extraSmall / 2
                     implicitHeight: 1
-                    color: Colours.palette.m3outlineVariant
+                    color: Colours.palette.outlineVariant
                 }
             }
         }

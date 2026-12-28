@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import M3Shapes
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -129,7 +130,7 @@ ColumnLayout {
 
         StyledText {
             text: qsTr("World")
-            color: Colours.palette.m3onSurface
+            color: Colours.palette.onSurface
             font: Tokens.font.title.builders.medium.weight(Font.Bold).build()
         }
 
@@ -137,7 +138,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: WorldClocks.cities.length > 0
             text: qsTr("%1 of %2").arg(WorldClocks.cities.length).arg(WorldClocks.maxCities)
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.label.medium
         }
 
@@ -180,7 +181,7 @@ ColumnLayout {
             anchors.bottom: parent.bottom
             implicitHeight: searchCol.implicitHeight + Tokens.padding.small * 2
             radius: Tokens.rounding.large
-            color: Colours.palette.m3primaryContainer
+            color: Colours.palette.primaryContainer
             scale: 0.94 + 0.06 * Math.min(1, composer.open)
 
             ColumnLayout {
@@ -199,7 +200,7 @@ ColumnLayout {
                     MaterialIcon {
                         Layout.leftMargin: Tokens.padding.small
                         text: "travel_explore"
-                        color: Colours.palette.m3onPrimaryContainer
+                        color: Colours.palette.onPrimaryContainer
                         fontStyle: Tokens.font.icon.small
                     }
 
@@ -213,9 +214,9 @@ ColumnLayout {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Colours.palette.m3onPrimaryContainer
-                            selectionColor: Colours.palette.m3primary
-                            selectedTextColor: Colours.palette.m3onPrimary
+                            color: Colours.palette.onPrimaryContainer
+                            selectionColor: Colours.palette.primary
+                            selectedTextColor: Colours.palette.onPrimary
                             font: Tokens.font.body.builders.medium.weight(Font.Medium).build()
                             maximumLength: 40
                             clip: true
@@ -233,7 +234,7 @@ ColumnLayout {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !searchInput.text
                             text: qsTr("Search for a city")
-                            color: Qt.alpha(Colours.palette.m3onPrimaryContainer, 0.6)
+                            color: Qt.alpha(Colours.palette.onPrimaryContainer, 0.6)
                             font: Tokens.font.body.medium
                         }
                     }
@@ -261,7 +262,7 @@ ColumnLayout {
                         implicitHeight: sugRow.implicitHeight + Tokens.padding.small * 2
                         // Concentric with the card: inner = outer - padding.
                         radius: searchCard.radius - Tokens.padding.small
-                        color: current ? Qt.alpha(Colours.palette.m3onPrimaryContainer, 0.12) : "transparent"
+                        color: current ? Qt.alpha(Colours.palette.onPrimaryContainer, 0.12) : "transparent"
 
                         RowLayout {
                             id: sugRow
@@ -273,7 +274,7 @@ ColumnLayout {
 
                             StyledText {
                                 text: sug.modelData.city
-                                color: Colours.palette.m3onPrimaryContainer
+                                color: Colours.palette.onPrimaryContainer
                                 font: Tokens.font.body.builders.medium.weight(Font.Bold).build()
                             }
 
@@ -281,21 +282,21 @@ ColumnLayout {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: `${sug.modelData.region} · ${sug.modelData.cc}`
-                                color: Qt.alpha(Colours.palette.m3onPrimaryContainer, 0.7)
+                                color: Qt.alpha(Colours.palette.onPrimaryContainer, 0.7)
                                 font: Tokens.font.body.small
                             }
 
                             MaterialIcon {
                                 visible: sug.current
                                 text: "keyboard_return"
-                                color: Colours.palette.m3onPrimaryContainer
+                                color: Colours.palette.onPrimaryContainer
                                 fontStyle: Tokens.font.icon.small
                             }
                         }
 
                         StateLayer {
                             radius: sug.radius
-                            color: Colours.palette.m3onPrimaryContainer
+                            color: Colours.palette.onPrimaryContainer
                             onClicked: root.commit(sug.modelData.zone)
                         }
 
@@ -313,7 +314,7 @@ ColumnLayout {
                     Layout.bottomMargin: Tokens.padding.extraSmall
                     visible: searchInput.text.trim().length > 0 && root.suggestions.length === 0
                     text: qsTr("No matching cities")
-                    color: Qt.alpha(Colours.palette.m3onPrimaryContainer, 0.7)
+                    color: Qt.alpha(Colours.palette.onPrimaryContainer, 0.7)
                     font: Tokens.font.body.small
                 }
             }
@@ -375,31 +376,31 @@ ColumnLayout {
 
                 GradientStop {
                     position: 0
-                    color: Colours.palette.m3surfaceContainerHighest
+                    color: Colours.palette.surfaceContainerHighest
                 }
                 GradientStop {
                     position: 0.2
-                    color: Colours.palette.m3surfaceContainerHighest
+                    color: Colours.palette.surfaceContainerHighest
                 }
                 GradientStop {
                     position: 0.28
-                    color: Colours.palette.m3tertiaryContainer
+                    color: Colours.palette.tertiaryContainer
                 }
                 GradientStop {
                     position: 0.5
-                    color: Colours.palette.m3primaryContainer
+                    color: Colours.palette.primaryContainer
                 }
                 GradientStop {
                     position: 0.72
-                    color: Colours.palette.m3tertiaryContainer
+                    color: Colours.palette.tertiaryContainer
                 }
                 GradientStop {
                     position: 0.8
-                    color: Colours.palette.m3surfaceContainerHighest
+                    color: Colours.palette.surfaceContainerHighest
                 }
                 GradientStop {
                     position: 1
-                    color: Colours.palette.m3surfaceContainerHighest
+                    color: Colours.palette.surfaceContainerHighest
                 }
             }
         }
@@ -427,7 +428,7 @@ ColumnLayout {
 
                     x: Math.max(0, Math.min(tickRow.width - width, tickRow.width * modelData / 24 - width / 2))
                     text: Units.twelveHourClock ? ["12a", "6a", "12p", "6p", "12a"][modelData / 6] : modelData.toString().padStart(2, "0")
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }
@@ -462,7 +463,7 @@ ColumnLayout {
                     width: ribbonArea.barH * (marker.lit ? 0.75 : 0.55)
                     height: width
                     radius: Tokens.rounding.full
-                    color: marker.modelData.home ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                    color: marker.modelData.home ? Colours.palette.primary : Colours.palette.onSurface
                     scale: marker.s
 
                     Behavior on width {
@@ -479,7 +480,7 @@ ColumnLayout {
                     width: 2
                     height: ribbonArea.laneH * 0.45
                     radius: 1
-                    color: marker.lit ? (marker.modelData.home ? Colours.palette.m3primary : Colours.palette.m3secondary) : Colours.palette.m3outlineVariant
+                    color: marker.lit ? (marker.modelData.home ? Colours.palette.primary : Colours.palette.secondary) : Colours.palette.outlineVariant
                     opacity: marker.s
                 }
 
@@ -492,7 +493,7 @@ ColumnLayout {
                     implicitWidth: pillText.implicitWidth + Tokens.padding.medium * 2
                     implicitHeight: pillText.implicitHeight + Tokens.padding.extraSmall * 2
                     radius: Tokens.rounding.full
-                    color: marker.modelData.home ? Colours.palette.m3primary : marker.lit ? Colours.palette.m3secondary : Colours.palette.m3secondaryContainer
+                    color: marker.modelData.home ? Colours.palette.primary : marker.lit ? Colours.palette.secondary : Colours.palette.secondaryContainer
                     scale: marker.s * (marker.lit && !marker.modelData.home ? 1.1 : 1)
                     transformOrigin: marker.below ? Item.Top : Item.Bottom
 
@@ -507,7 +508,7 @@ ColumnLayout {
 
                         anchors.centerIn: parent
                         text: marker.modelData.label
-                        color: marker.modelData.home ? Colours.palette.m3onPrimary : marker.lit ? Colours.palette.m3onSecondary : Colours.palette.m3onSecondaryContainer
+                        color: marker.modelData.home ? Colours.palette.onPrimary : marker.lit ? Colours.palette.onSecondary : Colours.palette.onSecondaryContainer
                         font: Tokens.font.label.builders.medium.weight(Font.Bold).build()
                     }
 
@@ -562,7 +563,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     implicitSize: parent.width
                     shape: emptyHover.hovered ? MaterialShape.SoftBurst : MaterialShape.Cookie9Sided
-                    color: Colours.palette.m3secondaryContainer
+                    color: Colours.palette.secondaryContainer
                     animationEasing: Tokens.anim.expressiveDefaultSpatial
                     animationDuration: Tokens.anim.durations.expressiveDefaultSpatial
                 }
@@ -572,7 +573,7 @@ ColumnLayout {
                 anchors.centerIn: parent
                 text: "public"
                 fill: 1
-                color: Colours.palette.m3onSecondaryContainer
+                color: Colours.palette.onSecondaryContainer
                 fontStyle: Tokens.font.icon.large
             }
 
@@ -584,14 +585,14 @@ ColumnLayout {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("See the time anywhere")
-            color: Colours.palette.m3onSurface
+            color: Colours.palette.onSurface
             font: Tokens.font.body.builders.large.weight(Font.Medium).build()
         }
 
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("Add up to %1 cities, with their sunrise and sunset").arg(WorldClocks.maxCities)
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.body.small
         }
 
@@ -627,7 +628,7 @@ ColumnLayout {
         topRightRadius: first ? outerRadius : shapeRadius
         bottomLeftRadius: last ? outerRadius : shapeRadius
         bottomRightRadius: last ? outerRadius : shapeRadius
-        color: lit ? Colours.tPalette.m3surfaceContainerHighest : Colours.tPalette.m3surfaceContainerHigh
+        color: lit ? Colours.tPalette.surfaceContainerHighest : Colours.tPalette.surfaceContainerHigh
 
         Behavior on topLeftRadius {
             Anim {
@@ -697,7 +698,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     implicitSize: parent.width
                     shape: parent.phase === "remove" ? MaterialShape.SoftBurst : parent.phase === "day" ? MaterialShape.Sunny : parent.phase === "twilight" ? MaterialShape.Arch : MaterialShape.Cookie9Sided
-                    color: parent.phase === "remove" ? Colours.palette.m3errorContainer : parent.phase === "day" ? Colours.palette.m3tertiaryContainer : parent.phase === "twilight" ? Colours.palette.m3primaryContainer : Colours.palette.m3secondaryContainer
+                    color: parent.phase === "remove" ? Colours.palette.errorContainer : parent.phase === "day" ? Colours.palette.tertiaryContainer : parent.phase === "twilight" ? Colours.palette.primaryContainer : Colours.palette.secondaryContainer
                     animationEasing: Tokens.anim.expressiveDefaultSpatial
                     animationDuration: Tokens.anim.durations.expressiveDefaultSpatial
 
@@ -710,7 +711,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     text: parent.phase === "remove" ? "close" : parent.phase === "day" ? "light_mode" : parent.phase === "twilight" ? "wb_twilight" : "dark_mode"
                     fill: 1
-                    color: parent.phase === "remove" ? Colours.palette.m3onErrorContainer : parent.phase === "day" ? Colours.palette.m3onTertiaryContainer : parent.phase === "twilight" ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSecondaryContainer
+                    color: parent.phase === "remove" ? Colours.palette.onErrorContainer : parent.phase === "day" ? Colours.palette.onTertiaryContainer : parent.phase === "twilight" ? Colours.palette.onPrimaryContainer : Colours.palette.onSecondaryContainer
                     fontStyle: Tokens.font.icon.small
                 }
 
@@ -739,7 +740,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: card.modelData.city
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     font: Tokens.font.body.builders.large.weight(Font.Medium).build()
                 }
 
@@ -754,14 +755,14 @@ ColumnLayout {
                         implicitWidth: dayText.implicitWidth + Tokens.padding.small * 2
                         implicitHeight: dayText.implicitHeight
                         radius: Tokens.rounding.full
-                        color: Colours.palette.m3tertiaryContainer
+                        color: Colours.palette.tertiaryContainer
 
                         StyledText {
                             id: dayText
 
                             anchors.centerIn: parent
                             text: root.dayLabel(card.modelData.dayDiff)
-                            color: Colours.palette.m3onTertiaryContainer
+                            color: Colours.palette.onTertiaryContainer
                             font: Tokens.font.label.builders.medium.weight(Font.Bold).build()
                         }
                     }
@@ -771,7 +772,7 @@ ColumnLayout {
                         Layout.minimumWidth: 0
                         elide: Text.ElideRight
                         text: root.diffLabel(card.modelData.diff)
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.small
                     }
                 }
@@ -790,14 +791,14 @@ ColumnLayout {
                         animate: true
                         text: root.clock(card.modelData.hours, card.modelData.mins)
                         font: Tokens.font.clock.size(24).weight(Font.Bold).build()
-                        colour: card.lit ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                        colour: card.lit ? Colours.palette.primary : Colours.palette.onSurface
                     }
 
                     StyledText {
                         anchors.baseline: cityTime.baseline
                         visible: text.length > 0
                         text: root.ampm(card.modelData.hours)
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.label.medium
                     }
                 }
@@ -806,7 +807,7 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignRight
                     visible: text.length > 0
                     text: root.sunLabel(card.modelData)
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }

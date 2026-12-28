@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import M3Shapes
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -225,7 +226,7 @@ ColumnLayout {
             implicitHeight: title.implicitHeight + Tokens.padding.extraSmall * 2
 
             StateLayer {
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 radius: pressed ? Tokens.rounding.small : height / 2
                 disabled: root.onCurrentMonth
                 onClicked: root.goToday()
@@ -244,7 +245,7 @@ ColumnLayout {
                 anchors.horizontalCenterOffset: root.slide * 0.5
                 animate: true
                 text: `${Qt.locale().standaloneMonthName(root.month)} ${root.year}`
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 font: Tokens.font.title.builders.small.capitalisation(Font.Capitalize).weight(Font.DemiBold).build()
             }
         }
@@ -306,7 +307,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: body.implicitHeight + pad * 2
         radius: Tokens.rounding.large
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
 
         Column {
             id: body
@@ -329,7 +330,7 @@ ColumnLayout {
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         text: Qt.locale().dayName(day, Locale.NarrowFormat)
-                        color: day === 0 || day === 6 ? Colours.palette.m3tertiary : Colours.palette.m3onSurface
+                        color: day === 0 || day === 6 ? Colours.palette.tertiary : Colours.palette.onSurface
                         font: Tokens.font.body.builders.small.weight(Font.Bold).build()
                     }
                 }
@@ -376,7 +377,7 @@ ColumnLayout {
                     width: root.cellWidth
                     height: root.cellSize
                     radius: Tokens.rounding.full
-                    color: Colours.palette.m3secondaryContainer
+                    color: Colours.palette.secondaryContainer
                     opacity: root.hovered >= 0 ? 1 : 0
                     scale: root.hovered >= 0 ? 1 : 0.5
 
@@ -448,7 +449,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         implicitSize: root.cellSize
                         shape: root.hovered === root.todayIndex ? MaterialShape.SoftBurst : MaterialShape.Sunny
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                         animationEasing: Tokens.anim.expressiveFastSpatial
                         animationDuration: Tokens.anim.durations.expressiveFastSpatial
                     }
@@ -492,7 +493,7 @@ ColumnLayout {
                                     StyledText {
                                         anchors.centerIn: parent
                                         text: cell.c.num ?? ""
-                                        color: cell.today ? Colours.palette.m3onPrimary : root.hovered === cell.gridIndex ? Colours.palette.m3onSecondaryContainer : cell.weekend || cell.holiday ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                                        color: cell.today ? Colours.palette.onPrimary : root.hovered === cell.gridIndex ? Colours.palette.onSecondaryContainer : cell.weekend || cell.holiday ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant
                                         opacity: cell.inMonth || cell.today ? 1 : 0.38
                                         font: cell.today || cell.holiday ? Tokens.font.body.builders.medium.weight(Font.Bold).build() : Tokens.font.body.medium
                                     }
@@ -511,7 +512,7 @@ ColumnLayout {
                                             implicitHeight: 4
                                             radius: Tokens.rounding.full
                                             visible: cell.counted
-                                            color: cell.today ? Colours.palette.m3onPrimary : Colours.palette.m3primary
+                                            color: cell.today ? Colours.palette.onPrimary : Colours.palette.primary
                                         }
 
                                         StyledRect {
@@ -519,7 +520,7 @@ ColumnLayout {
                                             implicitHeight: 4
                                             radius: Tokens.rounding.full
                                             visible: cell.holiday
-                                            color: cell.today ? Colours.palette.m3onPrimary : Colours.palette.m3tertiary
+                                            color: cell.today ? Colours.palette.onPrimary : Colours.palette.tertiary
                                         }
                                     }
                                 }
@@ -562,7 +563,7 @@ ColumnLayout {
                 anchors.bottom: parent.bottom
                 implicitHeight: composerRow.implicitHeight + Tokens.padding.small * 2
                 radius: Tokens.rounding.large
-                color: Colours.palette.m3primaryContainer
+                color: Colours.palette.primaryContainer
                 scale: 0.94 + 0.06 * Math.min(1, composer.reveal)
 
                 RowLayout {
@@ -574,8 +575,8 @@ ColumnLayout {
 
                     DateBadge {
                         dateKey: Qt.formatDate(root.composeDate, "yyyy-MM-dd")
-                        fill: Colours.palette.m3primary
-                        ink: Colours.palette.m3onPrimary
+                        fill: Colours.palette.primary
+                        ink: Colours.palette.onPrimary
                         showDays: false
                     }
 
@@ -589,9 +590,9 @@ ColumnLayout {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Colours.palette.m3onPrimaryContainer
-                            selectionColor: Colours.palette.m3primary
-                            selectedTextColor: Colours.palette.m3onPrimary
+                            color: Colours.palette.onPrimaryContainer
+                            selectionColor: Colours.palette.primary
+                            selectedTextColor: Colours.palette.onPrimary
                             font: Tokens.font.body.builders.medium.weight(Font.Medium).build()
                             maximumLength: 40
                             clip: true
@@ -606,7 +607,7 @@ ColumnLayout {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !nameInput.text
                             text: qsTr("What's on %1?").arg(Qt.formatDate(root.composeDate, "ddd d MMM"))
-                            color: Qt.alpha(Colours.palette.m3onPrimaryContainer, 0.6)
+                            color: Qt.alpha(Colours.palette.onPrimaryContainer, 0.6)
                             font: Tokens.font.body.medium
                         }
                     }
@@ -643,7 +644,7 @@ ColumnLayout {
             Layout.topMargin: Tokens.padding.extraSmall
             visible: !Chrono.dayHintSeen && Countdowns.upcoming.length === 0 && !Countdowns.adding
             text: qsTr("Tip: click a day to start a countdown")
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.label.medium
         }
     }
@@ -660,7 +661,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: rowContent.implicitHeight + Tokens.padding.small * 2
         radius: Tokens.rounding.large
-        color: rowHover.hovered || (idx >= 0 && root.hovered === idx) ? Colours.tPalette.m3surfaceContainerHighest : mine ? Colours.tPalette.m3surfaceContainerHigh : "transparent"
+        color: rowHover.hovered || (idx >= 0 && root.hovered === idx) ? Colours.tPalette.surfaceContainerHighest : mine ? Colours.tPalette.surfaceContainerHigh : "transparent"
 
         // Hovering the row lights up its day in the grid, and the other way round.
         HoverHandler {
@@ -685,8 +686,8 @@ ColumnLayout {
 
             DateBadge {
                 dateKey: row.modelData.key
-                fill: row.mine ? Colours.palette.m3primaryContainer : Colours.palette.m3tertiaryContainer
-                ink: row.mine ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onTertiaryContainer
+                fill: row.mine ? Colours.palette.primaryContainer : Colours.palette.tertiaryContainer
+                ink: row.mine ? Colours.palette.onPrimaryContainer : Colours.palette.onTertiaryContainer
                 showDays: true
             }
 
@@ -698,7 +699,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: row.modelData.name
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     font: Tokens.font.body.builders.medium.weight(Font.Medium).build()
                 }
 
@@ -710,7 +711,7 @@ ColumnLayout {
                         const when = Qt.formatDate(d, "dddd d MMMM");
                         return row.mine ? when : qsTr("%1 · Public holiday").arg(when);
                     }
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.small
                 }
 
@@ -721,7 +722,7 @@ ColumnLayout {
                     visible: row.mine
                     implicitHeight: 3
                     radius: Tokens.rounding.full
-                    color: Qt.alpha(Colours.palette.m3primary, 0.18)
+                    color: Qt.alpha(Colours.palette.primary, 0.18)
 
                     StyledRect {
                         width: parent.width * (row.mine ? Countdowns.progress({
@@ -730,7 +731,7 @@ ColumnLayout {
                         }) : 0)
                         height: parent.height
                         radius: Tokens.rounding.full
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                     }
                 }
             }
