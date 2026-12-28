@@ -85,6 +85,7 @@ missing=()
 grep -rqs "import M3Shapes" "$ROOT/modules" || missing+=("the M3Shapes module")
 grep -rqs "Caelestia.I18n" "$ROOT/modules" "$ROOT/services" || missing+=("the Caelestia.I18n module")
 grep -qs "Requests.get" "$ROOT/services/Weather.qml" || missing+=("Caelestia's Requests helper")
+grep -rqs "import Caelestia.Scheme" "$ROOT/modules/bar" || missing+=("the Caelestia.Scheme module (caelestia-shell 2.7.0 or newer)")
 if [ "${#missing[@]}" -gt 0 ]; then
     echo "This mod needs a newer Caelestia. Missing:"
     printf '  - %s\n' "${missing[@]}"
